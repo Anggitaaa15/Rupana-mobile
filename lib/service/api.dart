@@ -1,0 +1,85 @@
+
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+class ApiService {
+  // Alamat backend Rupana
+  static const String baseUrl = 'https://97wxmzld-5000.asse.devtunnels.ms/api/v1';
+
+  // Key untuk menyimpan token
+  static const String tokenKey = 'token';
+
+  // Mengirim request POST
+  static Future<Map<String, dynamic>> post(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(body),
+    );
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
+  // Register
+  static Future<Map<String, dynamic>> register(
+    String username,
+    String email,
+    String password,
+    String confirmPassword,
+  ) async {
+    return await post('/auth/register', {
+      'username': username,
+      'email': email,
+      'password': password,
+      'confirmPassword': confirmPassword,
+    });
+  }
+
+  // Login
+  static Future<Map<String, dynamic>> login(
+    String email,
+    String password,
+  ) async {
+    final response = await post('/auth/login', {
+      'email': email,
+      'password': password,
+    });
+
+    // Ambil token dari respons backend
+    final token = response['data']['token'];
+
+    // Simpan token
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(tokenKey, token);
+
+    return response;
+  }
+
+  // Mengambil token
+  static Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(tokenKey);
+  }
+
+  // Logout
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(tokenKey);
+  }
+}
