@@ -12,19 +12,16 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
-  // Controller untuk mengambil input
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  // Kondisi loading
   bool isLoading = false;
 
-  // Fungsi login
+  // Fungsi Login
   Future<void> login() async {
     final email = emailController.text.trim();
     final password = passwordController.text;
 
-    // Validasi input kosong
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -39,13 +36,7 @@ class _LoginState extends State<Login> {
     });
 
     try {
-      // Mengirim data login ke backend
       final response = await ApiService.login(email, password);
-
-      // Mengecek apakah token berhasil disimpan
-      final token = await ApiService.getToken();
-
-      print('Token tersimpan: ${token != null}');
 
       if (!mounted) return;
 
@@ -55,8 +46,8 @@ class _LoginState extends State<Login> {
         ),
       );
 
-      // Token sudah disimpan oleh ApiService.login()
-      // Navigasi ke halaman utama akan dibuat berikutnya.
+      // Navigasi berdasarkan role akan tetap dikembangkan
+      // tanpa mengubah proses login backend.
 
     } catch (e) {
       if (!mounted) return;
@@ -77,7 +68,6 @@ class _LoginState extends State<Login> {
     }
   }
 
-  // Membersihkan controller
   @override
   void dispose() {
     emailController.dispose();
@@ -88,110 +78,183 @@ class _LoginState extends State<Login> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.primary,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Image.asset(
-                  'assets/rupana_logo.png',
-                  height: 150,
+        child: Column(
+          children: [
+            // HEADER BURGUNDY
+            Expanded(
+              flex: 5,
+              child: Container(
+                width: double.infinity,
+                color: AppColors.primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 20,
                 ),
-                const SizedBox(height: 12),
-
-                Text(
-                  'Welcome Back!',
-                  style: AppTextStyles.heading,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-
-                Text(
-                  'Sign in to continue',
-                  style: AppTextStyles.body,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-
-                Text(
-                  'Email',
-                  style: AppTextStyles.subHeading.copyWith(
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                CustomTextField(
-                  hintText: 'Enter your email',
-                  controller: emailController,
-                ),
-                const SizedBox(height: 20),
-
-                Text(
-                  'Password',
-                  style: AppTextStyles.subHeading.copyWith(
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                CustomTextField(
-                  hintText: 'Enter your password',
-                  controller: passwordController,
-                  isPassword: true,
-                ),
-                const SizedBox(height: 28),
-
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: isLoading ? null : login,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        'assets/rupana_logo_putih.png',
+                        height: 150,
+                        fit: BoxFit.contain,
                       ),
                     ),
-                    child: isLoading
-                        ? const CircularProgressIndicator(
-                            color: AppColors.white,
-                          )
-                        : const Text(
-                            'Sign In',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 20),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text("Don't have account? "),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushNamed(context, '/register');
-                      },
-                      child: const Text(
-                        'Sign up',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    const SizedBox(height: 24),
+
+                    Text(
+                      'Welcome Back',
+                      textAlign: TextAlign.left,
+                      style: AppTextStyles.heading.copyWith(
+                        color: AppColors.white,
+                        fontSize: 24,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      'Sign in to create a space that feels like you.',
+                      textAlign: TextAlign.left,
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.white,
+                        fontSize: 12,
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
+
+            // WHITE FORM PANEL
+            Expanded(
+              flex: 7,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  inputDecorationTheme:
+                      Theme.of(context).inputDecorationTheme.copyWith(
+                    fillColor: const Color(0xFFF5F5F5),
+                  ),
+                ),
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      34,
+                      30,
+                      34,
+                      24,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // EMAIL
+                        Text(
+                          'Email',
+                          style: AppTextStyles.body.copyWith(
+                            fontSize: 13,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        CustomTextField(
+                          hintText: 'Enter your email',
+                          controller: emailController,
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // PASSWORD
+                        Text(
+                          'Password',
+                          style: AppTextStyles.body.copyWith(
+                            fontSize: 13,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        CustomTextField(
+                          hintText: 'Enter your password',
+                          controller: passwordController,
+                          isPassword: true,
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // LOGIN BUTTON
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: isLoading ? null : login,
+                            child: isLoading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Login',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // REGISTER LINK
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              "Don't have account? ",
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 12,
+                              ),
+                            ),
+
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  '/register',
+                                );
+                              },
+                              child: Text(
+                                'Sign Up',
+                                style: AppTextStyles.body.copyWith(
+                                  fontSize: 12,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
