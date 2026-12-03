@@ -1,11 +1,11 @@
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Alamat backend Rupana
-  static const String baseUrl = 'https://97wxmzld-5000.asse.devtunnels.ms/api/v1';
+  static const String baseUrl =
+      'https://97wxmzld-5000.asse.devtunnels.ms/api/v1';
 
   // Key untuk menyimpan token
   static const String tokenKey = 'token';
@@ -21,6 +21,37 @@ class ApiService {
         'Content-Type': 'application/json',
       },
       body: jsonEncode(body),
+    );
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
+  // Mengirim request GET dengan token
+  static Future<Map<String, dynamic>> get(
+    String endpoint,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token tidak ditemukan. Silakan login kembali.');
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
     );
 
     final responseData =
