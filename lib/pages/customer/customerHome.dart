@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
+import 'package:rupana_mobile/service/api.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 
@@ -14,30 +14,17 @@ class Customerhome extends StatefulWidget {
 class _CustomerhomeState extends State<Customerhome> {
   final TextEditingController searchController = TextEditingController();
 
-  // Data contoh koleksi furniture
-  final List<Map<String, String>> furnitureList = [
-    {
-      'price': 'Rp650.000',
-      'name': 'Sofa and Shelf',
-      'description': 'A cozy sofa with a built-in shelf for extra storage.',
-      'image':
-          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600',
-    },
-    {
-      'price': 'Rp850.000',
-      'name': 'Lounge Chair',
-      'description': 'A comfortable chair designed for relaxing moments.',
-      'image':
-          'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=600',
-    },
-    {
-      'price': 'Rp750.000',
-      'name': 'Minimalist Table',
-      'description': 'A simple table with a modern and elegant design.',
-      'image':
-          'https://images.unsplash.com/photo-1499933374294-4584851497cc?w=600',
-    },
-  ];
+  List<Map<String, dynamic>> furnitureList = [];
+  List<Map<String, dynamic>> orderList = [];
+
+  bool isLoading = true;
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    loadHomeData();
+  }
 
   @override
   void dispose() {
@@ -45,9 +32,54 @@ class _CustomerhomeState extends State<Customerhome> {
     super.dispose();
   }
 
+  // Mengambil data furniture dan pesanan dari backend
+  Future<void> loadHomeData() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final results = await Future.wait([
+        ApiService.get('/furniture'),
+        ApiService.get('/orders'),
+      ]);
+
+      if (!mounted) return;
+
+      setState(() {
+        furnitureList = List<Map<String, dynamic>>.from(
+          results[0]['data'],
+        );
+
+        orderList = List<Map<String, dynamic>>.from(
+          results[1]['data'],
+        );
+
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        errorMessage = e.toString();
+      });
+    }
+  }
+
   // Navigasi ke halaman lain
   void navigateTo(String route) {
     Navigator.pushNamed(context, route);
+  }
+
+  // Mengambil pesanan yang tidak ditolak
+  Map<String, dynamic>? get activeOrder {
+    final orders = orderList.where(
+      (order) => order['status'] != 'REJECTED',
+    );
+
+    return orders.isEmpty ? null : orders.first;
   }
 
   @override
@@ -198,7 +230,6 @@ class _CustomerhomeState extends State<Customerhome> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // SECTION TITLE
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -229,122 +260,34 @@ class _CustomerhomeState extends State<Customerhome> {
                     const SizedBox(height: 14),
 
                     // ORDER CARD
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppColors.gray,
-                          width: 0.8,
+                    if (isLoading)
+                      const Center(
+                        child: CircularProgressIndicator(),
+                      )
+                    else if (errorMessage != null)
+                      Center(
+                        child: Column(
+                          children: [
+                            Text(
+                              'Failed to load orders',
+                              style: AppTextStyles.body,
+                            ),
+                            TextButton(
+                              onPressed: loadHomeData,
+                              child: const Text('Try Again'),
+                            ),
+                          ],
                         ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // ORDER INFORMATION
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Meja Belajar',
-                                    style: AppTextStyles.body.copyWith(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 4),
-
-                                  Text(
-                                    'Order ID: ORD-2026-001',
-                                    style: AppTextStyles.body.copyWith(
-                                      fontSize: 11,
-                                      color: Colors.black54,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              Text(
-                                'x1',
-                                style: AppTextStyles.body.copyWith(
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 16),
-
-                          // ORDER PROGRESS
-                          SizedBox(
-                            height: 42,
-                            child: Stack(
-                              children: [
-                                Positioned(
-                                  top: 8,
-                                  left: 25,
-                                  right: 25,
-                                  child: Container(
-                                    height: 1.5,
-                                    color: AppColors.secondary,
-                                  ),
-                                ),
-
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildProgressStep('Received'),
-                                    ),
-                                    Expanded(
-                                      child: _buildProgressStep(
-                                        'In Production',
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: _buildProgressStep('Completed'),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          // VIEW DETAIL
-                          GestureDetector(
-                            onTap: () {
-                              navigateTo('/customer-orders');
-                            },
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'View Detail',
-                                  style: AppTextStyles.body.copyWith(
-                                    color: AppColors.primary,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-
-                                Icon(
-                                  Icons.keyboard_double_arrow_right,
-                                  color: AppColors.primary,
-                                  size: 17,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                      )
+                    else if (activeOrder == null)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Text('You have no active orders yet.'),
+                        ),
+                      )
+                    else
+                      _buildOrderCard(activeOrder!),
                   ],
                 ),
               ),
@@ -367,13 +310,30 @@ class _CustomerhomeState extends State<Customerhome> {
 
                     const SizedBox(height: 14),
 
-                    // FURNITURE LIST
-                    ...furnitureList.map((furniture) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _buildFurnitureCard(furniture),
-                      );
-                    }),
+                    if (isLoading)
+                      const Center(
+                        child: CircularProgressIndicator(),
+                      )
+                    else if (errorMessage != null)
+                      const Center(
+                        child: Text('Failed to load furniture collection'),
+                      )
+                    else if (furnitureList.isEmpty)
+                      const Center(
+                        child: Text('No furniture available'),
+                      )
+                    else
+                      ...furnitureList
+                          .where(
+                            (furniture) =>
+                                furniture['isAvailable'] == true,
+                          )
+                          .map((furniture) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildFurnitureCard(furniture),
+                        );
+                      }),
                   ],
                 ),
               ),
@@ -387,6 +347,159 @@ class _CustomerhomeState extends State<Customerhome> {
       // BOTTOM NAVIGATION
       bottomNavigationBar: const CustomerNavigation(
         currentIndex: 0,
+      ),
+    );
+  }
+
+  // ORDER CARD
+  Widget _buildOrderCard(Map<String, dynamic> order) {
+    final status = order['status'] ?? '';
+
+    int progress = 0;
+
+    if (status == 'WAITING_PAYMENT' ||
+        status == 'DP_PAID' ||
+        status == 'PAID') {
+      progress = 0;
+    } else if (status == 'IN_PRODUCTION' ||
+        status == 'READY_TO_SHIP') {
+      progress = 1;
+    } else if (status == 'COMPLETED') {
+      progress = 2;
+    }
+
+    final furnitureName = order['furnitureName'] ?? 'Furniture';
+    final quantity = order['quantity'] ?? 1;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.gray,
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ORDER INFORMATION
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      furnitureName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      'Order ID: ${order['id']}',
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 11,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 8),
+
+              Text(
+                'x$quantity',
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 12,
+                  color: AppColors.black,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // ORDER PROGRESS
+          SizedBox(
+            height: 42,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 8,
+                  left: 25,
+                  right: 25,
+                  child: Container(
+                    height: 1.5,
+                    color: AppColors.gray,
+                  ),
+                ),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildProgressStep(
+                        'Received',
+                        true,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildProgressStep(
+                        'In Production',
+                        progress >= 1,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildProgressStep(
+                        'Completed',
+                        progress >= 2,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // VIEW DETAIL
+          GestureDetector(
+            onTap: () {
+              navigateTo('/customer-orders-detail');
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'View Detail',
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+
+                const Icon(
+                  Icons.keyboard_double_arrow_right,
+                  color: AppColors.primary,
+                  size: 17,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -441,22 +554,26 @@ class _CustomerhomeState extends State<Customerhome> {
   }
 
   // ORDER PROGRESS STEP
-  Widget _buildProgressStep(String label) {
+  Widget _buildProgressStep(String label, bool isActive) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 18,
           height: 18,
-          decoration: const BoxDecoration(
-            color: AppColors.secondary,
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.secondary
+                : AppColors.gray,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
-            Icons.check,
-            color: Colors.white,
-            size: 12,
-          ),
+          child: isActive
+              ? const Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: 12,
+                )
+              : null,
         ),
 
         const SizedBox(height: 5),
@@ -474,7 +591,7 @@ class _CustomerhomeState extends State<Customerhome> {
   }
 
   // FURNITURE CARD
-  Widget _buildFurnitureCard(Map<String, String> furniture) {
+  Widget _buildFurnitureCard(Map<String, dynamic> furniture) {
     return InkWell(
       onTap: () {
         navigateTo('/customer-catalog');
@@ -502,7 +619,7 @@ class _CustomerhomeState extends State<Customerhome> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    furniture['price']!,
+                    'Rp${furniture['basePrice']}',
                     style: AppTextStyles.body.copyWith(
                       color: AppColors.primary,
                       fontSize: 11,
@@ -513,7 +630,7 @@ class _CustomerhomeState extends State<Customerhome> {
                   const SizedBox(height: 5),
 
                   Text(
-                    furniture['name']!,
+                    furniture['name'] ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body.copyWith(
@@ -525,7 +642,7 @@ class _CustomerhomeState extends State<Customerhome> {
                   const SizedBox(height: 4),
 
                   Text(
-                    furniture['description']!,
+                    furniture['description'] ?? '',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body.copyWith(
@@ -546,7 +663,7 @@ class _CustomerhomeState extends State<Customerhome> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Image.network(
-                  furniture['image']!,
+                  furniture['imageUrl'] ?? '',
                   width: double.infinity,
                   height: double.infinity,
                   fit: BoxFit.cover,
