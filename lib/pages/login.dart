@@ -40,14 +40,31 @@ class _LoginState extends State<Login> {
 
       if (!mounted) return;
 
+      // Mengambil role dari response backend
+      final role = response['data']['user']['role'];
+
+      String destination;
+
+      // Menentukan halaman berdasarkan role
+      switch (role) {
+        case 'ADMIN':
+          destination = 'Admin Home';
+          break;
+        case 'CUSTOMER':
+          destination = 'Customer Home';
+          break;
+        case 'CRAFTSMAN':
+          destination = 'Craftsman Home';
+          break;
+        default:
+          throw Exception('Role pengguna tidak dikenali');
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(response['message']),
+          content: Text('Login berhasil sebagai $destination'),
         ),
       );
-
-      // Navigasi berdasarkan role akan tetap dikembangkan
-      // tanpa mengubah proses login backend.
 
     } catch (e) {
       if (!mounted) return;
