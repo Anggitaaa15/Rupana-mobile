@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
+import 'package:rupana_mobile/pages/customer/customerProductDetail.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 
@@ -254,7 +255,12 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
   Widget _buildFurnitureCard(Map<String, String> furniture) {
     return InkWell(
       onTap: () {
-        Navigator.pushNamed(context, '/customer-custom');
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const CustomerProductDetail(),
+          ),
+        );
       },
       borderRadius: BorderRadius.circular(15),
       child: Container(
