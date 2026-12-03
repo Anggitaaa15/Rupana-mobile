@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:rupana_mobile/pages/customer/customFurniture.dart';
+import 'package:rupana_mobile/pages/customer/customerHome.dart';
+import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
+import 'package:rupana_mobile/pages/customer/customerOrders.dart';
+import 'package:rupana_mobile/pages/customer/customerProfile.dart';
+import 'package:rupana_mobile/pages/customer/furnitureCatalog.dart';
 import 'theme/appTheme.dart';
 import 'pages/splashScreen.dart';
 import 'pages/login.dart';
@@ -25,6 +31,12 @@ class MyApp extends StatelessWidget {
         '/': (context) => Splashscreen(),
         '/login': (context) => Login(),
         '/register': (context) => Register(),
+        
+        '/customer-home': (context) => Customerhome(),
+        '/customer-catalog': (context) => Furniturecatalog(),
+        '/customer-orders': (context) => Customerorders(),
+        '/customer-profile': (context) => Customerprofile(),
+        '/customer-custom': (context) => Customfurniture(),
       },
     );
   }
