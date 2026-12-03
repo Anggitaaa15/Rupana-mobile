@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:rupana_mobile/service/api.dart';
 import 'package:rupana_mobile/widgets/customTextField.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
+import '../../service/api.dart';
 
 class Customfurniture extends StatefulWidget {
   const Customfurniture({super.key});
@@ -30,12 +30,14 @@ class _CustomfurnitureState extends State<Customfurniture> {
   XFile? selectedImage;
   Uint8List? selectedImageBytes;
 
-  List<Map<String, dynamic>> categories = [];
-  int? selectedCategoryId;
-  bool isLoadingCategories = false;
+  String? selectedCategory;
   String? selectedMaterial;
   String? selectedFinishing;
   String paymentMethod = 'Delivery';
+
+  List<Map<String, dynamic>> categories = [];
+  int? selectedCategoryId;
+  bool isLoadingCategories = false;
 
   final List<String> materials = [
     'Solid Wood',
@@ -52,28 +54,10 @@ class _CustomfurnitureState extends State<Customfurniture> {
     'HPL',
   ];
 
-  // PILIH GAMBAR DARI GALERI
-  Future<void> pickImage() async {
-    final XFile? image = await _picker.pickImage(
-      source: ImageSource.gallery,
-    );
-
-    if (image != null) {
-      final bytes = await image.readAsBytes();
-
-      setState(() {
-        selectedImage = image;
-        selectedImageBytes = bytes;
-      });
-    }
-  }
-
-  // HAPUS GAMBAR
-  void removeImage() {
-    setState(() {
-      selectedImage = null;
-      selectedImageBytes = null;
-    });
+  @override
+  void initState() {
+    super.initState();
+    loadCategories();
   }
 
   Future<void> loadCategories() async {
@@ -104,6 +88,30 @@ class _CustomfurnitureState extends State<Customfurniture> {
     }
   }
 
+  // PILIH GAMBAR
+  Future<void> pickImage() async {
+    final XFile? image = await _picker.pickImage(
+      source: ImageSource.gallery,
+    );
+
+    if (image != null) {
+      final bytes = await image.readAsBytes();
+
+      setState(() {
+        selectedImage = image;
+        selectedImageBytes = bytes;
+      });
+    }
+  }
+
+  // HAPUS GAMBAR
+  void removeImage() {
+    setState(() {
+      selectedImage = null;
+      selectedImageBytes = null;
+    });
+  }
+
   @override
   void dispose() {
     furnitureNameController.dispose();
@@ -114,12 +122,6 @@ class _CustomfurnitureState extends State<Customfurniture> {
     quantityController.dispose();
     notesController.dispose();
     super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    loadCategories();
   }
 
   @override
@@ -263,45 +265,47 @@ class _CustomfurnitureState extends State<Customfurniture> {
                     const SizedBox(height: 9),
 
                     _buildLabel('Category'),
-                      DropdownButtonFormField<int>(
-                        value: selectedCategoryId,
-                        isExpanded: true,
-                        hint: Text(
-                          isLoadingCategories ? 'Loading Category...' : 'Select Category',
-                          style: AppTextStyles.body.copyWith(
-                            fontSize: 9,
-                            color: Colors.black38,
-                          ),
+                    DropdownButtonFormField<int>(
+                      value: selectedCategoryId,
+                      isExpanded: true,
+                      hint: Text(
+                        isLoadingCategories
+                            ? 'Loading Category...'
+                            : 'Select Category',
+                        style: AppTextStyles.body.copyWith(
+                          fontSize: 9,
+                          color: Colors.black38,
                         ),
-                        icon: const Icon(
-                          Icons.keyboard_arrow_down,
-                          color: AppColors.black,
-                          size: 19,
-                        ),
-                        decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 10,
-                          ),
-                        ),
-                        items: categories.map((category) {
-                          return DropdownMenuItem<int>(
-                            value: category['id'],
-                            child: Text(
-                              category['name'],
-                              style: AppTextStyles.body.copyWith(
-                                fontSize: 10,
-                                color: AppColors.black,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          setState(() {
-                            selectedCategoryId = value;
-                          });
-                        },
                       ),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: AppColors.black,
+                        size: 19,
+                      ),
+                      decoration: const InputDecoration(
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 10,
+                        ),
+                      ),
+                      items: categories.map((category) {
+                        return DropdownMenuItem<int>(
+                          value: category['id'],
+                          child: Text(
+                            category['name'],
+                            style: AppTextStyles.body.copyWith(
+                              fontSize: 10,
+                              color: AppColors.black,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          selectedCategoryId = value;
+                        });
+                      },
+                    ),
 
                     const SizedBox(height: 9),
 
@@ -496,27 +500,27 @@ class _CustomfurnitureState extends State<Customfurniture> {
         color: AppColors.black,
         size: 19,
       ),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: AppTextStyles.body.copyWith(
-          fontSize: 9,
-          color: Colors.black38,
-        ),
-        contentPadding: const EdgeInsets.symmetric(
+      style: AppTextStyles.body.copyWith(
+        fontSize: 10,
+        color: AppColors.black,
+      ),
+      decoration: const InputDecoration(
+        contentPadding: EdgeInsets.symmetric(
           horizontal: 13,
           vertical: 10,
+        ),
+      ),
+      hint: Text(
+        hint,
+        style: AppTextStyles.body.copyWith(
+          fontSize: 9,
+          color: Colors.black38,
         ),
       ),
       items: items.map((item) {
         return DropdownMenuItem<String>(
           value: item,
-          child: Text(
-            item,
-            style: AppTextStyles.body.copyWith(
-              fontSize: 10,
-              color: AppColors.black,
-            ),
-          ),
+          child: Text(item),
         );
       }).toList(),
       onChanged: onChanged,
