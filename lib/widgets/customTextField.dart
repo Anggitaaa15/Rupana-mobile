@@ -29,7 +29,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
       decoration: InputDecoration(
         hintText: widget.hintText,
         filled: true,
-        fillColor: AppColors.cloudGray,
+        fillColor: AppColors.gray,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
