@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:rupana_mobile/service/api.dart';
 import 'package:rupana_mobile/widgets/customTextField.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -29,18 +30,12 @@ class _CustomfurnitureState extends State<Customfurniture> {
   XFile? selectedImage;
   Uint8List? selectedImageBytes;
 
-  String? selectedCategory;
+  List<Map<String, dynamic>> categories = [];
+  int? selectedCategoryId;
+  bool isLoadingCategories = false;
   String? selectedMaterial;
   String? selectedFinishing;
   String paymentMethod = 'Delivery';
-
-  final List<String> categories = [
-    'Lemari & Cabinets',
-    'Meja',
-    'Kursi & Sofa',
-    'Tempat Tidur',
-    'Rak & Backdrop',
-  ];
 
   final List<String> materials = [
     'Solid Wood',
@@ -81,6 +76,34 @@ class _CustomfurnitureState extends State<Customfurniture> {
     });
   }
 
+  Future<void> loadCategories() async {
+    setState(() {
+      isLoadingCategories = true;
+    });
+
+    try {
+      final response = await ApiService.get('/category');
+
+      setState(() {
+        categories = List<Map<String, dynamic>>.from(
+          response['data'],
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoadingCategories = false;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     furnitureNameController.dispose();
@@ -91,6 +114,12 @@ class _CustomfurnitureState extends State<Customfurniture> {
     quantityController.dispose();
     notesController.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadCategories();
   }
 
   @override
@@ -234,16 +263,45 @@ class _CustomfurnitureState extends State<Customfurniture> {
                     const SizedBox(height: 9),
 
                     _buildLabel('Category'),
-                    _buildDropdown(
-                      hint: 'Select Category',
-                      value: selectedCategory,
-                      items: categories,
-                      onChanged: (value) {
-                        setState(() {
-                          selectedCategory = value;
-                        });
-                      },
-                    ),
+                      DropdownButtonFormField<int>(
+                        value: selectedCategoryId,
+                        isExpanded: true,
+                        hint: Text(
+                          isLoadingCategories ? 'Loading Category...' : 'Select Category',
+                          style: AppTextStyles.body.copyWith(
+                            fontSize: 9,
+                            color: Colors.black38,
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down,
+                          color: AppColors.black,
+                          size: 19,
+                        ),
+                        decoration: const InputDecoration(
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 10,
+                          ),
+                        ),
+                        items: categories.map((category) {
+                          return DropdownMenuItem<int>(
+                            value: category['id'],
+                            child: Text(
+                              category['name'],
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 10,
+                                color: AppColors.black,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            selectedCategoryId = value;
+                          });
+                        },
+                      ),
 
                     const SizedBox(height: 9),
 
