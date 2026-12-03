@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rupana_mobile/pages/customer/customFurniture.dart';
 import 'package:rupana_mobile/pages/customer/customerHome.dart';
-import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
 import 'package:rupana_mobile/pages/customer/customerOrderDetail.dart';
 import 'package:rupana_mobile/pages/customer/customerOrders.dart';
 import 'package:rupana_mobile/pages/customer/customerProductDetail.dart';
