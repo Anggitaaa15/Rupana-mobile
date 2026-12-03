@@ -1,5 +1,8 @@
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:rupana_mobile/widgets/customTextField.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -20,6 +23,11 @@ class _CustomfurnitureState extends State<Customfurniture> {
   final TextEditingController colorController = TextEditingController();
   final TextEditingController quantityController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
+
+  final ImagePicker _picker = ImagePicker();
+
+  XFile? selectedImage;
+  Uint8List? selectedImageBytes;
 
   String? selectedCategory;
   String? selectedMaterial;
@@ -48,6 +56,30 @@ class _CustomfurnitureState extends State<Customfurniture> {
     'Duco',
     'HPL',
   ];
+
+  // PILIH GAMBAR DARI GALERI
+  Future<void> pickImage() async {
+    final XFile? image = await _picker.pickImage(
+      source: ImageSource.gallery,
+    );
+
+    if (image != null) {
+      final bytes = await image.readAsBytes();
+
+      setState(() {
+        selectedImage = image;
+        selectedImageBytes = bytes;
+      });
+    }
+  }
+
+  // HAPUS GAMBAR
+  void removeImage() {
+    setState(() {
+      selectedImage = null;
+      selectedImageBytes = null;
+    });
+  }
 
   @override
   void dispose() {
@@ -105,43 +137,78 @@ class _CustomfurnitureState extends State<Customfurniture> {
                     const SizedBox(height: 24),
 
                     // UPLOAD REFERENCE PHOTO
-                    Container(
-                      width: double.infinity,
-                      height: 150,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFAFAFA),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.5),
-                          width: 0.8,
+                    GestureDetector(
+                      onTap: pickImage,
+                      child: Container(
+                        width: double.infinity,
+                        height: 150,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAFAFA),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.5),
+                            width: 0.8,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.add_photo_alternate,
-                            color: AppColors.primary,
-                            size: 50,
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'Upload Reference Photo',
-                            style: AppTextStyles.body.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.black,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'JPG, PNG',
-                            style: AppTextStyles.body.copyWith(
-                              fontSize: 12,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
+                        child: selectedImageBytes == null
+                            ? Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.add_photo_alternate,
+                                    color: AppColors.primary,
+                                    size: 50,
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    'Upload Reference Photo',
+                                    style: AppTextStyles.body.copyWith(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.black,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'JPG, PNG',
+                                    style: AppTextStyles.body.copyWith(
+                                      fontSize: 12,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : ClipRRect(
+                                borderRadius: BorderRadius.circular(15),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.memory(
+                                      selectedImageBytes!,
+                                      fit: BoxFit.cover,
+                                    ),
+                                    Positioned(
+                                      top: 5,
+                                      right: 5,
+                                      child: GestureDetector(
+                                        onTap: removeImage,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(5),
+                                          decoration: const BoxDecoration(
+                                            color: Colors.white,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.close,
+                                            size: 18,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                       ),
                     ),
 
