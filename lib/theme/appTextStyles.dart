@@ -1,26 +1,38 @@
+
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'appColors.dart';
 
 class AppTextStyles {
-  static const TextStyle heading = TextStyle(
+  // Logo - Galada
+  static final TextStyle logo = GoogleFonts.galada(
+    fontSize: 36,
+    color: AppColors.primary,
+  );
+
+  // Heading - Playfair Display
+  static final TextStyle heading = GoogleFonts.playfairDisplay(
     fontSize: 24,
     fontWeight: FontWeight.bold,
     color: AppColors.primary,
   );
 
-  static const TextStyle subHeading = TextStyle(
+  // Subheading - Playfair Display
+  static final TextStyle subHeading = GoogleFonts.playfairDisplay(
     fontSize: 18,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.bold,
     color: AppColors.primary,
   );
 
-  static const TextStyle body = TextStyle(
+  // Body - DM Sans
+  static final TextStyle body = GoogleFonts.dmSans(
     fontSize: 14,
-    color: Colors.black87,
+    color: AppColors.black,
   );
 
-  static const TextStyle hint = TextStyle(
+  // Hint - DM Sans
+  static final TextStyle hint = GoogleFonts.dmSans(
     fontSize: 14,
-    color: Colors.grey,
+    color: AppColors.gray,
   );
 }
