@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:rupana_mobile/theme/appTextStyles.dart';
 import '../theme/appColors.dart';
 
 class Splashscreen extends StatelessWidget {
@@ -8,7 +8,7 @@ class Splashscreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.primary,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -17,26 +17,41 @@ class Splashscreen extends StatelessWidget {
               const Spacer(),
 
               Center(
-                child: Image.asset(
-                  'assets/rupana_logo.png',
-                  width: 250,
+                child: Column(
+                  children: [
+                    Image.asset(
+                      'assets/rupana_logo_putih.png',
+                      width: 150,
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Text(
+                      'Rupana',
+                      style: AppTextStyles.logo.copyWith(
+                        color: AppColors.white,
+                        fontSize: 42,
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
               const Spacer(),
 
-              SizedBox(
+              SizedBox( 
                 width: double.infinity,
-                height: 50,
+                height: 54,
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pushNamed(context, '/login');
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.white,
+                    backgroundColor: AppColors.white,
+                    foregroundColor: AppColors.primary,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(28),
                     ),
                   ),
                   child: const Text(
