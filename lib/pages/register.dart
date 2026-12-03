@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../theme/appColors.dart';
 import '../theme/appTextStyles.dart';
@@ -19,14 +20,13 @@ class _RegisterState extends State<Register> {
 
   bool isLoading = false;
 
-  // Proses register
+  // Proses Register
   Future<void> register() async {
     final username = usernameController.text.trim();
     final email = emailController.text.trim();
     final password = passwordController.text;
     final confirmPassword = confirmPasswordController.text;
 
-    // Periksa input kosong
     if (username.isEmpty ||
         email.isEmpty ||
         password.isEmpty ||
@@ -39,7 +39,6 @@ class _RegisterState extends State<Register> {
       return;
     }
 
-    // Periksa kesamaan password
     if (password != confirmPassword) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -102,144 +101,216 @@ class _RegisterState extends State<Register> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.primary,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Image.asset(
-                  'assets/rupana_logo.png',
-                  height: 120,
+        child: Column(
+          children: [
+            // HEADER BURGUNDY
+            Expanded(
+              flex: 5,
+              child: Container(
+                width: double.infinity,
+                color: AppColors.primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
                 ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  'Create Account',
-                  style: AppTextStyles.heading,
-                  textAlign: TextAlign.center,
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  'Sign up to get started',
-                  style: AppTextStyles.body,
-                  textAlign: TextAlign.center,
-                ),
-
-                const SizedBox(height: 32),
-
-                Text(
-                  'Username',
-                  style: AppTextStyles.subHeading.copyWith(fontSize: 14),
-                ),
-
-                const SizedBox(height: 8),
-
-                CustomTextField(
-                  hintText: 'Enter your username',
-                  controller: usernameController,
-                ),
-
-                const SizedBox(height: 20),
-
-                Text(
-                  'Email',
-                  style: AppTextStyles.subHeading.copyWith(fontSize: 14),
-                ),
-
-                const SizedBox(height: 8),
-
-                CustomTextField(
-                  hintText: 'Enter your email',
-                  controller: emailController,
-                ),
-
-                const SizedBox(height: 20),
-
-                Text(
-                  'Password',
-                  style: AppTextStyles.subHeading.copyWith(fontSize: 14),
-                ),
-
-                const SizedBox(height: 8),
-
-                CustomTextField(
-                  hintText: 'Enter your password',
-                  controller: passwordController,
-                  isPassword: true,
-                ),
-
-                const SizedBox(height: 20),
-
-                Text(
-                  'Confirm Password',
-                  style: AppTextStyles.subHeading.copyWith(fontSize: 14),
-                ),
-
-                const SizedBox(height: 8),
-
-                CustomTextField(
-                  hintText: 'Confirm your password',
-                  controller: confirmPasswordController,
-                  isPassword: true,
-                ),
-
-                const SizedBox(height: 28),
-
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: isLoading ? null : register,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        'assets/rupana_logo_putih.png',
+                        height: 150,
+                        fit: BoxFit.contain,
                       ),
                     ),
-                    child: isLoading
-                        ? const CircularProgressIndicator(
-                            color: AppColors.white,
-                          )
-                        : const Text(
-                            'Sign Up',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
-                ),
 
-                const SizedBox(height: 20),
+                    const SizedBox(height: 24),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('Do you have account? '),
+                    Text(
+                      'Create Your Account',
+                      style: AppTextStyles.heading.copyWith(
+                        color: AppColors.white,
+                        fontSize: 24,
+                      ),
+                    ),
 
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushNamed(context, '/login');
-                      },
-                      child: const Text(
-                        'Sign in',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    const SizedBox(height: 4),
+
+                    Text(
+                      'Sign up and design your dream furniture.',
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.white,
+                        fontSize: 12,
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
+
+            // WHITE FORM PANEL
+            Expanded(
+              flex: 7,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  inputDecorationTheme:
+                      Theme.of(context).inputDecorationTheme.copyWith(
+                    fillColor: const Color(0xFFF5F5F5),
+                  ),
+                ),
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      34,
+                      24,
+                      34,
+                      20,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // USERNAME
+                        Text(
+                          'Username',
+                          style: AppTextStyles.body.copyWith(
+                            fontSize: 13,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        CustomTextField(
+                          hintText: 'Enter your username',
+                          controller: usernameController,
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // EMAIL
+                        Text(
+                          'Email',
+                          style: AppTextStyles.body.copyWith(
+                            fontSize: 13,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        CustomTextField(
+                          hintText: 'Enter your email',
+                          controller: emailController,
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // PASSWORD
+                        Text(
+                          'Password',
+                          style: AppTextStyles.body.copyWith(
+                            fontSize: 13,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        CustomTextField(
+                          hintText: 'Create your password',
+                          controller: passwordController,
+                          isPassword: true,
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // CONFIRM PASSWORD
+                        Text(
+                          'Confirm Password',
+                          style: AppTextStyles.body.copyWith(
+                            fontSize: 13,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        CustomTextField(
+                          hintText: 'Confirm your password',
+                          controller: confirmPasswordController,
+                          isPassword: true,
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // REGISTER BUTTON
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: isLoading ? null : register,
+                            child: isLoading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Create Account',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // LOGIN LINK
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Already have an account? ',
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 12,
+                              ),
+                            ),
+
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  '/login',
+                                );
+                              },
+                              child: Text(
+                                'Sign In',
+                                style: AppTextStyles.body.copyWith(
+                                  fontSize: 12,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
