@@ -1,6 +1,4 @@
-
 import 'package:flutter/material.dart';
-import '../theme/appColors.dart';
 
 class CustomTextField extends StatefulWidget {
   final String hintText;
@@ -28,17 +26,6 @@ class _CustomTextFieldState extends State<CustomTextField> {
       obscureText: widget.isPassword && isObscure,
       decoration: InputDecoration(
         hintText: widget.hintText,
-        filled: true,
-        fillColor: AppColors.gray,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-
         suffixIcon: widget.isPassword
             ? IconButton(
                 icon: Icon(
