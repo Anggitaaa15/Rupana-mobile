@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'theme/appColors.dart';
+import 'theme/appTheme.dart';
 import 'pages/splashScreen.dart';
 import 'pages/login.dart';
 import 'pages/register.dart';
@@ -17,13 +17,8 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Rupana',
 
-      theme: ThemeData(
-        scaffoldBackgroundColor: AppColors.background,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-        ),
-        useMaterial3: true,
-      ),
+      // Global Theme
+      theme: AppTheme.lightTheme,
 
       initialRoute: '/',
       routes: {
