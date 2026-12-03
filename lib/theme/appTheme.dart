@@ -7,7 +7,6 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
 
-      // Warna utama aplikasi
       primaryColor: AppColors.primary,
       scaffoldBackgroundColor: AppColors.background,
 
@@ -20,14 +19,12 @@ class AppTheme {
         onSurface: AppColors.black,
       ),
 
-      // Font default
       textTheme: TextTheme(
         bodyLarge: AppTextStyles.body,
         bodyMedium: AppTextStyles.body,
         bodySmall: AppTextStyles.hint,
       ),
 
-      // App Bar
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.white,
         foregroundColor: AppColors.primary,
@@ -45,15 +42,15 @@ class AppTheme {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(color: AppColors.gray),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(color: AppColors.gray),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(
             color: AppColors.primary,
             width: 1.5,
@@ -68,7 +65,7 @@ class AppTheme {
           foregroundColor: AppColors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(28),
           ),
         ),
       ),
