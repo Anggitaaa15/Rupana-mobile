@@ -43,28 +43,20 @@ class _LoginState extends State<Login> {
       // Mengambil role dari response backend
       final role = response['data']['user']['role'];
 
-      String destination;
-
-      // Menentukan halaman berdasarkan role
-      switch (role) {
-        case 'ADMIN':
-          destination = 'Admin Home';
-          break;
-        case 'CUSTOMER':
-          destination = 'Customer Home';
-          break;
-        case 'CRAFTSMAN':
-          destination = 'Craftsman Home';
-          break;
-        default:
-          throw Exception('Role pengguna tidak dikenali');
+      // Mengarahkan CUSTOMER ke halaman Home
+      if (role == 'CUSTOMER') {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/customer-home',
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Halaman untuk role ini belum tersedia'),
+          ),
+        );
       }
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Login berhasil sebagai $destination'),
-        ),
-      );
 
     } catch (e) {
       if (!mounted) return;
