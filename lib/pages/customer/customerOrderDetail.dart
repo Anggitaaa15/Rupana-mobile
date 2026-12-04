@@ -358,7 +358,10 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
   Widget _buildContent() {
     final status = order!['status']?.toString() ?? '';
-    final imageUrl = detail!['referenceImageUrl']?.toString();
+
+    final imageUrl =
+        detail!['referenceImageUrl']?.toString() ??
+        detail!['productImageUrl']?.toString();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 5, 20, 25),
