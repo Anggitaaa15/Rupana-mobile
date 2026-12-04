@@ -17,6 +17,7 @@ class _AdminOrderState extends State<AdminOrder> {
 
   bool isLoading = true;
   String? errorMessage;
+  String? profileImage;
 
   String selectedTab = 'All';
   String selectedType = 'All';
@@ -40,6 +41,22 @@ class _AdminOrderState extends State<AdminOrder> {
   void initState() {
     super.initState();
     loadOrders();
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async {
+    try {
+      final response = await ApiService.get('/profile');
+      final data = response['data'];
+
+      if (!mounted) return;
+
+      setState(() {
+        profileImage = data['profileImage'];
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat profil admin: $e');
+    }
   }
 
   Future<void> loadOrders() async {
@@ -105,12 +122,15 @@ class _AdminOrderState extends State<AdminOrder> {
           order['furnitureName']?.toString().toLowerCase() ?? '';
       final orderId = order['id']?.toString() ?? '';
       final userId = order['userId']?.toString() ?? '';
+      final customerName =
+          order['customerName']?.toString().toLowerCase() ?? '';
 
       final keyword = searchQuery.toLowerCase();
 
       final matchesSearch = furnitureName.contains(keyword) ||
           orderId.contains(keyword) ||
-          userId.contains(keyword);
+          userId.contains(keyword) ||
+          customerName.contains(keyword);
 
       final matchesType = selectedType == 'All' ||
           (selectedType == 'Custom' && orderType == 'CUSTOM') ||
@@ -120,6 +140,7 @@ class _AdminOrderState extends State<AdminOrder> {
     }).toList();
   }
 
+  // TAB STATUS
   Widget buildTab(String tab) {
     final isSelected = selectedTab == tab;
 
@@ -131,26 +152,35 @@ class _AdminOrderState extends State<AdminOrder> {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: 17,
-          vertical: 10,
+          horizontal: 13,
+          vertical: 12,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+          border: Border(
+            bottom: BorderSide(
+              color: isSelected
+                  ? AppColors.primary
+                  : Colors.transparent,
+              width: 2.5,
+            ),
+          ),
         ),
         child: Text(
           tab,
-          style: AppTextStyles.body.copyWith(
-            color: isSelected ? AppColors.white : AppColors.black,
+          style: AppTextStyles.heading.copyWith(
+            fontSize: 15,
+            color: isSelected
+                ? AppColors.primary
+                : AppColors.black,
             fontWeight:
                 isSelected ? FontWeight.bold : FontWeight.normal,
-            fontSize: 12,
           ),
         ),
       ),
     );
   }
 
+  // FILTER TYPE
   Widget buildTypeFilter(String type) {
     final isSelected = selectedType == type;
 
@@ -163,17 +193,16 @@ class _AdminOrderState extends State<AdminOrder> {
         });
       },
       selectedColor: AppColors.primary,
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.accent,
       labelStyle: AppTextStyles.body.copyWith(
         color: isSelected ? AppColors.white : AppColors.black,
         fontSize: 11,
-        fontWeight:
-            isSelected ? FontWeight.bold : FontWeight.normal,
+        fontWeight: FontWeight.w600,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: isSelected ? AppColors.primary : AppColors.gray,
+          color: isSelected ? AppColors.primary : AppColors.accent,
         ),
       ),
       showCheckmark: false,
@@ -192,32 +221,53 @@ class _AdminOrderState extends State<AdminOrder> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // HEADER
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
-              child: Text(
-                'Orders',
-                style: AppTextStyles.heading.copyWith(
-                  fontSize: 24,
-                  color: AppColors.black,
-                ),
+              padding: const EdgeInsets.fromLTRB(26, 16, 26, 0),
+              child: Row(
+                children: [
+                  Text(
+                    'Rupana',
+                    style: AppTextStyles.logo.copyWith(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  CircleAvatar(
+                    radius: 19,
+                    backgroundColor: const Color(0xFFF0E8E3),
+                    backgroundImage:
+                        profileImage != null && profileImage!.isNotEmpty
+                            ? NetworkImage(profileImage!)
+                            : null,
+                    child: profileImage == null || profileImage!.isEmpty
+                        ? const Icon(
+                            Icons.person,
+                            color: AppColors.primary,
+                            size: 23,
+                          )
+                        : null,
+                  ),
+                ],
               ),
             ),
 
+            const SizedBox(height: 24),
+
+            // TAB STATUS
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Row(
                 children: tabs.map((tab) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: buildTab(tab),
-                  );
+                  return buildTab(tab);
                 }).toList(),
               ),
             ),
 
             const SizedBox(height: 18),
 
+            // SEARCH BAR
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: TextField(
@@ -260,6 +310,7 @@ class _AdminOrderState extends State<AdminOrder> {
 
             const SizedBox(height: 12),
 
+            // FILTER TYPE
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -275,6 +326,7 @@ class _AdminOrderState extends State<AdminOrder> {
 
             const SizedBox(height: 16),
 
+            // ORDER LIST
             Expanded(
               child: isLoading
                   ? const Center(
