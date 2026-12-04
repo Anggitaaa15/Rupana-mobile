@@ -16,7 +16,8 @@ class Customfurniture extends StatefulWidget {
 }
 
 class _CustomfurnitureState extends State<Customfurniture> {
-  final TextEditingController furnitureNameController =TextEditingController();
+  final TextEditingController furnitureNameController =
+      TextEditingController();
   final TextEditingController widthController = TextEditingController();
   final TextEditingController heightController = TextEditingController();
   final TextEditingController lengthController = TextEditingController();
@@ -24,14 +25,15 @@ class _CustomfurnitureState extends State<Customfurniture> {
   final TextEditingController quantityController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
   final TextEditingController addressController = TextEditingController();
-  
 
   final ImagePicker _picker = ImagePicker();
 
   XFile? selectedImage;
   Uint8List? selectedImageBytes;
 
-  String? selectedCategory;
+  Map<String, dynamic>? product;
+  String? productImageUrl;
+
   String? selectedMaterial;
   String? selectedFinishing;
   String paymentMethod = 'Delivery';
@@ -62,6 +64,47 @@ class _CustomfurnitureState extends State<Customfurniture> {
     loadCategories();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final arguments = ModalRoute.of(context)?.settings.arguments;
+
+    if (arguments is Map<String, dynamic> && product == null) {
+      product = arguments;
+      productImageUrl = product!['imageUrl']?.toString();
+
+      furnitureNameController.text =
+          product!['name']?.toString() ?? '';
+
+      widthController.text =
+          product!['width']?.toString() ?? '';
+
+      heightController.text =
+          product!['height']?.toString() ?? '';
+
+      lengthController.text =
+          product!['length']?.toString() ?? '';
+
+      colorController.text =
+          product!['color']?.toString() ?? '';
+
+      selectedMaterial = materials.contains(
+        product!['material']?.toString(),
+      )
+          ? product!['material']?.toString()
+          : null;
+
+      selectedFinishing = finishings.contains(
+        product!['finishing']?.toString(),
+      )
+          ? product!['finishing']?.toString()
+          : null;
+
+      loadCategories();
+    }
+  }
+
   Future<void> loadCategories() async {
     setState(() {
       isLoadingCategories = true;
@@ -70,10 +113,32 @@ class _CustomfurnitureState extends State<Customfurniture> {
     try {
       final response = await ApiService.get('/category');
 
+      final loadedCategories = List<Map<String, dynamic>>.from(
+        response['data'],
+      );
+
+      int? categoryId;
+
+      if (product != null) {
+        final productCategory = product!['category'];
+
+        if (productCategory is Map) {
+          final categoryName = productCategory['name']?.toString();
+
+          for (final category in loadedCategories) {
+            if (category['name']?.toString() == categoryName) {
+              categoryId = category['id'];
+              break;
+            }
+          }
+        }
+      }
+
+      if (!mounted) return;
+
       setState(() {
-        categories = List<Map<String, dynamic>>.from(
-          response['data'],
-        );
+        categories = loadedCategories;
+        selectedCategoryId = categoryId;
       });
     } catch (e) {
       if (!mounted) return;
@@ -90,7 +155,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
     }
   }
 
-  // PILIH GAMBAR
+  // PILIH GAMBAR REFERENSI
   Future<void> pickImage() async {
     final XFile? image = await _picker.pickImage(
       source: ImageSource.gallery,
@@ -106,7 +171,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
     }
   }
 
-  // HAPUS GAMBAR
+  // HAPUS GAMBAR REFERENSI
   void removeImage() {
     setState(() {
       selectedImage = null;
@@ -128,7 +193,8 @@ class _CustomfurnitureState extends State<Customfurniture> {
   }
 
   bool validateForm() {
-    if (selectedImage == null) {
+    // Foto referensi wajib hanya untuk Custom Order biasa
+    if (product == null && selectedImage == null) {
       showMessage('Silakan upload foto furniture');
       return false;
     }
@@ -187,7 +253,6 @@ class _CustomfurnitureState extends State<Customfurniture> {
     );
   }
 
-
   Future<void> submitOrder() async {
     if (!validateForm()) return;
 
@@ -210,6 +275,10 @@ class _CustomfurnitureState extends State<Customfurniture> {
           paymentMethod == 'Delivery' ? 'DELIVERY' : 'PICKUP',
       'notes': notesController.text.trim(),
     };
+    
+    if (product != null && product!['id'] != null) {
+      fields['productId'] = product!['id'].toString();
+    }
 
     if (paymentMethod == 'Delivery') {
       fields['shippingAddress'] = addressController.text.trim();
@@ -219,13 +288,12 @@ class _CustomfurnitureState extends State<Customfurniture> {
       await ApiService.postMultipart(
         '/orders',
         fields,
-        selectedImage!,
+        selectedImage,
       );
 
       if (!mounted) return;
 
       showMessage('Pesanan berhasil dikirim');
-
       Navigator.pushNamed(context, '/customer-orders');
     } catch (e) {
       if (!mounted) return;
@@ -283,83 +351,104 @@ class _CustomfurnitureState extends State<Customfurniture> {
 
                     const SizedBox(height: 24),
 
-                    // UPLOAD REFERENCE PHOTO
-                    GestureDetector(
-                      onTap: pickImage,
-                      child: Container(
-                        width: double.infinity,
-                        height: 270,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFAFAFA),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.5),
-                            width: 0.8,
-                          ),
+                    // SELECTED CATALOG PRODUCT
+                    if (productImageUrl != null &&
+                        productImageUrl!.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.network(
+                          productImageUrl!,
+                          width: double.infinity,
+                          height: 270,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const SizedBox.shrink();
+                          },
                         ),
-                        child: selectedImageBytes == null
-                            ? Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.add_photo_alternate,
-                                    color: AppColors.primary,
-                                    size: 50,
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    'Upload Reference Photo',
-                                    style: AppTextStyles.body.copyWith(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.black,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'JPG, PNG, WEBP',
-                                    style: AppTextStyles.body.copyWith(
-                                      fontSize: 12,
-                                      color: Colors.black54,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : ClipRRect(
-                                borderRadius: BorderRadius.circular(15),
-                                child: Stack(
-                                  fit: StackFit.expand,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    // UPLOAD REFERENCE PHOTO
+                    // Hanya muncul jika bukan dari Catalog
+                    if (product == null) ...[
+                      GestureDetector(
+                        onTap: pickImage,
+                        child: Container(
+                          width: double.infinity,
+                          height: 270,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFAFAFA),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: AppColors.primary.withValues(alpha: 0.5),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: selectedImageBytes == null
+                              ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Image.memory(
-                                      selectedImageBytes!,
-                                      fit: BoxFit.cover,
+                                    const Icon(
+                                      Icons.add_photo_alternate,
+                                      color: AppColors.primary,
+                                      size: 50,
                                     ),
-                                    Positioned(
-                                      top: 5,
-                                      right: 5,
-                                      child: GestureDetector(
-                                        onTap: removeImage,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(5),
-                                          decoration: const BoxDecoration(
-                                            color: Colors.white,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.close,
-                                            size: 18,
-                                            color: AppColors.primary,
-                                          ),
-                                        ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      'Upload Reference Photo',
+                                      style: AppTextStyles.body.copyWith(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.black,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'JPG, PNG, WEBP',
+                                      style: AppTextStyles.body.copyWith(
+                                        fontSize: 12,
+                                        color: Colors.black54,
                                       ),
                                     ),
                                   ],
+                                )
+                              : ClipRRect(
+                                  borderRadius: BorderRadius.circular(15),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.memory(
+                                        selectedImageBytes!,
+                                        fit: BoxFit.cover,
+                                      ),
+                                      Positioned(
+                                        top: 5,
+                                        right: 5,
+                                        child: GestureDetector(
+                                          onTap: removeImage,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(5),
+                                            decoration: const BoxDecoration(
+                                              color: Colors.white,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.close,
+                                              size: 18,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
+                    ],
 
                     // FURNITURE DETAILS
                     Text(
@@ -405,27 +494,28 @@ class _CustomfurnitureState extends State<Customfurniture> {
                         ),
                       ),
                       items: categories.map((category) {
-  final categoryName = category['name'].toString();
+                        final categoryName = category['name'].toString();
 
-  final Map<String, String> categoryTranslations = {
-    'Lemari & Kabinet': 'Wardrobes & Cabinets',
-    'Meja': 'Tables',
-    'Kursi & Sofa': 'Chairs & Sofas',
-    'Tempat Tidur': 'Beds',
-    'Rak & Backdrop': 'Shelves & Backdrops',
-  };
+                        final Map<String, String> categoryTranslations = {
+                          'Lemari & Kabinet': 'Wardrobes & Cabinets',
+                          'Meja': 'Tables',
+                          'Kursi & Sofa': 'Chairs & Sofas',
+                          'Tempat Tidur': 'Beds',
+                          'Rak & Backdrop': 'Shelves & Backdrops',
+                        };
 
-  return DropdownMenuItem<int>(
-    value: category['id'],
-    child: Text(
-      categoryTranslations[categoryName] ?? categoryName,
-      style: AppTextStyles.body.copyWith(
-        fontSize: 10,
-        color: AppColors.black,
-      ),
-    ),
-  );
-}).toList(),
+                        return DropdownMenuItem<int>(
+                          value: category['id'],
+                          child: Text(
+                            categoryTranslations[categoryName] ??
+                                categoryName,
+                            style: AppTextStyles.body.copyWith(
+                              fontSize: 10,
+                              color: AppColors.black,
+                            ),
+                          ),
+                        );
+                      }).toList(),
                       onChanged: (value) {
                         setState(() {
                           selectedCategoryId = value;
@@ -588,7 +678,8 @@ class _CustomfurnitureState extends State<Customfurniture> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.white,
-                    disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+                    disabledBackgroundColor:
+                        AppColors.primary.withValues(alpha: 0.6),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
@@ -614,7 +705,6 @@ class _CustomfurnitureState extends State<Customfurniture> {
                 ),
               ),
             ),
-
           ],
         ),
       ),
