@@ -126,6 +126,66 @@ class _CustomfurnitureState extends State<Customfurniture> {
     super.dispose();
   }
 
+  bool validateForm() {
+    if (selectedImage == null) {
+      showMessage('Silakan upload foto furniture');
+      return false;
+    }
+
+    if (furnitureNameController.text.trim().isEmpty) {
+      showMessage('Nama furniture harus diisi');
+      return false;
+    }
+
+    if (selectedCategoryId == null) {
+      showMessage('Silakan pilih kategori');
+      return false;
+    }
+
+    if (selectedMaterial == null) {
+      showMessage('Silakan pilih material');
+      return false;
+    }
+
+    if (selectedFinishing == null) {
+      showMessage('Silakan pilih finishing');
+      return false;
+    }
+
+    if (widthController.text.trim().isEmpty ||
+        heightController.text.trim().isEmpty ||
+        lengthController.text.trim().isEmpty) {
+      showMessage('Ukuran furniture harus diisi');
+      return false;
+    }
+
+    if (colorController.text.trim().isEmpty) {
+      showMessage('Warna furniture harus diisi');
+      return false;
+    }
+
+    if (quantityController.text.trim().isEmpty ||
+        int.tryParse(quantityController.text.trim()) == null ||
+        int.parse(quantityController.text.trim()) <= 0) {
+      showMessage('Jumlah harus berupa angka lebih dari 0');
+      return false;
+    }
+
+    if (paymentMethod == 'Delivery' &&
+        addressController.text.trim().isEmpty) {
+      showMessage('Alamat pengiriman harus diisi');
+      return false;
+    }
+
+    return true;
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -460,7 +520,11 @@ class _CustomfurnitureState extends State<Customfurniture> {
                 width: double.infinity,
                 height: 43,
                 child: ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    if (validateForm()) {
+                      showMessage('Form berhasil divalidasi');
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.white,
