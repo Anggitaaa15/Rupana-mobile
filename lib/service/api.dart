@@ -82,4 +82,29 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(tokenKey);
   }
+
+  // Mengambil data dengan autentikasi
+  static Future<Map<String, dynamic>> get(String endpoint) async {
+    final token = await getToken();
+
+    final response = await http.get(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
 }
