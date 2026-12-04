@@ -35,7 +35,12 @@ class MyApp extends StatelessWidget {
 
         '/customer-home': (context) => Customerhome(),
         '/customer-catalog': (context) => Furniturecatalog(),
-        '/customer-detail-product': (context) => CustomerProductDetail(),
+        '/customer-detail-product': (context) {
+          final furniture = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+
+          return CustomerProductDetail(furniture: furniture);
+        },
         '/customer-orders': (context) => Customerorders(),
         '/customer-orders-detail': (context) => CustomerOrderDetail(),
         '/customer-profile': (context) => Customerprofile(),
