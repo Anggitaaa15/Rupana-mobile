@@ -1,7 +1,13 @@
+
 import 'package:flutter/material.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 import '../../service/api.dart';
+
+import '../../widgets/customer/order_detail/orderProgressItem.dart';
+import '../../widgets/customer/order_detail/detailSection.dart';
+import '../../widgets/customer/order_detail/detailInfoRow.dart';
+import '../../widgets/customer/order_detail/orderDetailImage.dart';
 
 class CustomerOrderDetail extends StatefulWidget {
   const CustomerOrderDetail({super.key});
@@ -117,6 +123,159 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     }
   }
 
+  // ORDER PROGRESS
+  Widget _buildOrderProgress() {
+    final currentStatus = order!['status']?.toString() ?? '';
+
+    if (currentStatus == 'REJECTED') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OrderProgressItem(
+            title: 'Order Received',
+            description: 'Your order has been received.',
+            date: formatDate(order!['createdAt']?.toString()),
+            status: 1,
+            isLast: false,
+          ),
+          OrderProgressItem(
+            title: 'Order Rejected',
+            description: getStatusDescription('REJECTED'),
+            date: '',
+            status: 3,
+            isLast: true,
+          ),
+        ],
+      );
+    }
+
+    int activeIndex;
+
+    switch (currentStatus) {
+      case 'PENDING_REVIEW':
+        activeIndex = 1;
+        break;
+      case 'WAITING_PAYMENT':
+        activeIndex = 2;
+        break;
+      case 'DP_PAID':
+      case 'PAID':
+      case 'IN_PRODUCTION':
+        activeIndex = 3;
+        break;
+      case 'READY_TO_SHIP':
+        activeIndex = 4;
+        break;
+      case 'COMPLETED':
+        activeIndex = 6;
+        break;
+      default:
+        activeIndex = 0;
+    }
+
+    final milestones = [
+      {
+        'title': 'Order Received',
+        'status': 'PENDING_REVIEW',
+        'description': 'Your order has been received and is under review.',
+      },
+      {
+        'title': 'Order Approved',
+        'status': 'WAITING_PAYMENT',
+        'description': currentStatus == 'PENDING_REVIEW'
+            ? getStatusDescription(currentStatus)
+            : 'Your order has been approved by our admin.',
+      },
+      {
+        'title': 'Payment Confirmed',
+        'status': 'PAYMENT',
+        'description': currentStatus == 'WAITING_PAYMENT'
+            ? getStatusDescription(currentStatus)
+            : 'Your payment has been successfully confirmed.',
+      },
+      {
+        'title': 'In Production',
+        'status': 'IN_PRODUCTION',
+        'description': 'Your furniture is currently being crafted.',
+      },
+      {
+        'title': 'Ready for Delivery',
+        'status': 'READY_TO_SHIP',
+        'description': 'Your furniture is ready to be delivered or picked up.',
+      },
+      {
+        'title': 'Order Completed',
+        'status': 'COMPLETED',
+        'description': 'Your order has been successfully completed.',
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: List.generate(milestones.length, (index) {
+        final milestone = milestones[index];
+
+        final isCompleted = index < activeIndex;
+        final isActive = index == activeIndex && activeIndex < 6;
+
+        final progress = _getMilestoneProgress(
+          milestone['status']!,
+        );
+
+        String date = '';
+
+        if (index == 0) {
+          final orderDate = formatDate(
+            order!['createdAt']?.toString(),
+          );
+
+          date = orderDate == '-' ? '' : orderDate;
+        } else if (progress != null) {
+          final progressDate = formatDate(
+            progress['createdAt']?.toString(),
+          );
+
+          date = progressDate == '-' ? '' : progressDate;
+        }
+
+        String description = milestone['description']!;
+
+        if (index == 3 && currentStatus == 'IN_PRODUCTION') {
+          description = getStatusDescription(currentStatus);
+        } else if (index == 4 && currentStatus == 'READY_TO_SHIP') {
+          description = getStatusDescription(currentStatus);
+        } else if (index == 5 && currentStatus == 'COMPLETED') {
+          description = getStatusDescription(currentStatus);
+        }
+
+        return OrderProgressItem(
+          title: milestone['title']!,
+          description: description,
+          date: date,
+          status: isCompleted ? 1 : isActive ? 2 : 0,
+          isLast: index == milestones.length - 1,
+          imageUrl: progress?['imageUrl']?.toString(),
+        );
+      }),
+    );
+  }
+
+  Map<String, dynamic>? _getMilestoneProgress(String status) {
+    if (status == 'PAYMENT' ||
+        status == 'PENDING_REVIEW' ||
+        status == 'WAITING_PAYMENT') {
+      return null;
+    }
+
+    for (final progress in progressList) {
+      if (progress['status']?.toString() == status) {
+        return progress;
+      }
+    }
+
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -164,7 +323,6 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                 ],
               ),
             ),
-
             Expanded(
               child: isLoading
                   ? const Center(
@@ -210,20 +368,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           // PRODUCT INFORMATION
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: imageUrl != null && imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
-                        width: 95,
-                        height: 90,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return _imagePlaceholder();
-                        },
-                      )
-                    : _imagePlaceholder(),
-              ),
+              OrderDetailImage(imageUrl: imageUrl),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -273,66 +418,39 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           const SizedBox(height: 20),
 
           // ORDER PROGRESS
-          _buildSection(
+          DetailSection(
             title: 'Order Progress',
-            child: progressList.isEmpty
-                ? Text(
-                    'Progress has not been updated yet.',
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: List.generate(progressList.length, (index) {
-                      final progress = progressList[index];
-                      final progressStatus =
-                          progress['status']?.toString() ?? '';
-                      final description =
-                          progress['description']?.toString() ?? '';
-
-                      return _buildProgressItem(
-                        title: progressStatus.replaceAll('_', ' '),
-                        description: description.isNotEmpty
-                            ? description
-                            : getStatusDescription(progressStatus),
-                        date: formatDate(
-                          progress['createdAt']?.toString(),
-                        ),
-                        status: index == progressList.length - 1 ? 2 : 1,
-                        isLast: index == progressList.length - 1,
-                        imageUrl: progress['imageUrl']?.toString(),
-                      );
-                    }),
-                  ),
+            child: _buildOrderProgress(),
           ),
 
           const SizedBox(height: 16),
 
           // ORDER INFORMATION
-          _buildSection(
+          DetailSection(
             title: 'Order Information',
             child: Column(
               children: [
-                _buildInfoRow('Order ID', '#ORD-${order!['id']}'),
-                _buildInfoRow(
-                  'Order Date',
-                  formatDate(order!['createdAt']),
+                DetailInfoRow(
+                  title: 'Order ID',
+                  value: '#ORD-${order!['id']}',
                 ),
-                _buildInfoRow(
-                  'Order Type',
-                  detail!['orderType'] == 'CUSTOM'
+                DetailInfoRow(
+                  title: 'Order Date',
+                  value: formatDate(order!['createdAt']),
+                ),
+                DetailInfoRow(
+                  title: 'Order Type',
+                  value: detail!['orderType'] == 'CUSTOM'
                       ? 'Custom order'
                       : 'Catalog order',
                 ),
-                _buildInfoRow(
-                  'Order Status',
-                  status.replaceAll('_', ' '),
+                DetailInfoRow(
+                  title: 'Order Status',
+                  value: status.replaceAll('_', ' '),
                 ),
-                _buildInfoRow(
-                  'Estimated Days',
-                  order!['estimatedDays'] == null
+                DetailInfoRow(
+                  title: 'Estimated Days',
+                  value: order!['estimatedDays'] == null
                       ? '-'
                       : '${order!['estimatedDays']} days',
                 ),
@@ -343,18 +461,42 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           const SizedBox(height: 16),
 
           // SPECIFICATIONS
-          _buildSection(
+          DetailSection(
             title: 'Specifications',
             child: Column(
               children: [
-                _buildInfoRow('Width', '${detail!['width'] ?? '-'} cm'),
-                _buildInfoRow('Height', '${detail!['height'] ?? '-'} cm'),
-                _buildInfoRow('Length', '${detail!['length'] ?? '-'} cm'),
-                _buildInfoRow('Material', detail!['material'] ?? '-'),
-                _buildInfoRow('Finishing', detail!['finishing'] ?? '-'),
-                _buildInfoRow('Color', detail!['color'] ?? '-'),
-                _buildInfoRow('Quantity', '${detail!['quantity'] ?? 1}'),
-                _buildInfoRow('Notes', detail!['notes'] ?? '-'),
+                DetailInfoRow(
+                  title: 'Width',
+                  value: '${detail!['width'] ?? '-'} cm',
+                ),
+                DetailInfoRow(
+                  title: 'Height',
+                  value: '${detail!['height'] ?? '-'} cm',
+                ),
+                DetailInfoRow(
+                  title: 'Length',
+                  value: '${detail!['length'] ?? '-'} cm',
+                ),
+                DetailInfoRow(
+                  title: 'Material',
+                  value: detail!['material'] ?? '-',
+                ),
+                DetailInfoRow(
+                  title: 'Finishing',
+                  value: detail!['finishing'] ?? '-',
+                ),
+                DetailInfoRow(
+                  title: 'Color',
+                  value: detail!['color'] ?? '-',
+                ),
+                DetailInfoRow(
+                  title: 'Quantity',
+                  value: '${detail!['quantity'] ?? 1}',
+                ),
+                DetailInfoRow(
+                  title: 'Notes',
+                  value: detail!['notes'] ?? '-',
+                ),
               ],
             ),
           ),
@@ -362,21 +504,21 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           const SizedBox(height: 16),
 
           // PAYMENT DETAILS
-          _buildSection(
+          DetailSection(
             title: 'Payment Details',
             child: Column(
               children: [
-                _buildInfoRow(
-                  'Total Price',
-                  formatPrice(order!['totalPrice']),
+                DetailInfoRow(
+                  title: 'Total Price',
+                  value: formatPrice(order!['totalPrice']),
                 ),
-                _buildInfoRow(
-                  'Payment Type',
-                  '-',
+                DetailInfoRow(
+                  title: 'Payment Type',
+                  value: '-',
                 ),
-                _buildInfoRow(
-                  'Payment Status',
-                  '-',
+                DetailInfoRow(
+                  title: 'Payment Status',
+                  value: '-',
                 ),
               ],
             ),
@@ -385,207 +527,21 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           const SizedBox(height: 16),
 
           // DELIVERY INFORMATION
-          _buildSection(
+          DetailSection(
             title: 'Delivery Information',
             child: Column(
               children: [
-                _buildInfoRow(
-                  'Delivery Method',
-                  order!['deliveryMethod'] == 'DELIVERY'
+                DetailInfoRow(
+                  title: 'Delivery Method',
+                  value: order!['deliveryMethod'] == 'DELIVERY'
                       ? 'Delivery'
                       : 'Pickup',
                 ),
-                _buildInfoRow(
-                  'Address',
-                  order!['shippingAddress'] ?? '-',
+                DetailInfoRow(
+                  title: 'Address',
+                  value: order!['shippingAddress'] ?? '-',
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _imagePlaceholder() {
-    return Container(
-      width: 95,
-      height: 90,
-      color: const Color(0xFFF5EBDD),
-      child: const Icon(
-        Icons.chair,
-        size: 35,
-        color: AppColors.primary,
-      ),
-    );
-  }
-
-  Widget _buildSection({
-    required String title,
-    required Widget child,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.gray,
-          width: 0.8,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: AppTextStyles.subHeading.copyWith(
-              fontSize: 16,
-              color: AppColors.black,
-            ),
-          ),
-          const SizedBox(height: 14),
-          child,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProgressItem({
-    required String title,
-    required String description,
-    required String date,
-    required int status,
-    bool isLast = false,
-    String? imageUrl,
-  }) {
-    Color circleColor;
-
-    if (status == 1) {
-      circleColor = AppColors.secondary;
-    } else if (status == 2) {
-      circleColor = AppColors.primary;
-    } else {
-      circleColor = AppColors.gray;
-    }
-
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 28,
-            child: Column(
-              children: [
-                Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: circleColor,
-                  ),
-                  child: status == 1
-                      ? const Icon(
-                          Icons.check,
-                          size: 13,
-                          color: AppColors.white,
-                        )
-                      : null,
-                ),
-                if (!isLast)
-                  Expanded(
-                    child: Container(
-                      width: 1.5,
-                      color: AppColors.gray,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 17),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    description,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 11,
-                      height: 1.35,
-                      color: AppColors.black,
-                    ),
-                  ),
-                  if (date.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      date,
-                      style: AppTextStyles.body.copyWith(
-                        fontSize: 10,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                  if (imageUrl != null && imageUrl.isNotEmpty) ...[
-                    const SizedBox(height: 9),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.network(
-                        imageUrl,
-                        width: 150,
-                        height: 110,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const SizedBox.shrink();
-                        },
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String title, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 11),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: AppTextStyles.body.copyWith(
-                fontSize: 12,
-                color: AppColors.black,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: AppTextStyles.body.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
-              ),
             ),
           ),
         ],
