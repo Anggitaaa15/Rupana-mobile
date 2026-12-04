@@ -1,9 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
-import 'package:rupana_mobile/pages/customer/customerProductDetail.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 import '../../service/api.dart';
+import '../../widgets/customer/furnitureCard.dart';
 
 class Furniturecatalog extends StatefulWidget {
   const Furniturecatalog({super.key});
@@ -364,8 +365,8 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
                                   padding: const EdgeInsets.only(
                                     bottom: 12,
                                   ),
-                                  child: _buildFurnitureCard(
-                                    filteredFurniture[index],
+                                  child: FurnitureCard(
+                                    furniture: filteredFurniture[index],
                                   ),
                                 );
                               },
@@ -392,129 +393,6 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
         Icons.person,
         size: 22,
         color: AppColors.primary,
-      ),
-    );
-  }
-
-  // FURNITURE CARD
-  Widget _buildFurnitureCard(Map<String, dynamic> furniture) {
-    final imageUrl = furniture['imageUrl']?.toString() ?? '';
-
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const CustomerProductDetail(),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        width: double.infinity,
-        height: 115,
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: AppColors.gray,
-            width: 0.8,
-          ),
-        ),
-        child: Row(
-          children: [
-            // FURNITURE INFORMATION
-            Expanded(
-              flex: 6,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    formatPrice(furniture['basePrice']),
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 10,
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    furniture['name']?.toString() ?? 'Furniture',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.black,
-                    ),
-                  ),
-
-                  const SizedBox(height: 3),
-
-                  Text(
-                    furniture['description']?.toString() ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 10,
-                      height: 1.2,
-                      color: Colors.black54,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            // FURNITURE IMAGE
-            Expanded(
-              flex: 4,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(9),
-                child: imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
-                        width: double.infinity,
-                        height: double.infinity,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) {
-                            return child;
-                          }
-
-                          return const Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) {
-                          return _imagePlaceholder();
-                        },
-                      )
-                    : _imagePlaceholder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _imagePlaceholder() {
-    return Container(
-      color: const Color(0xFFF5EBDD),
-      child: const Center(
-        child: Icon(
-          Icons.chair,
-          color: AppColors.primary,
-          size: 30,
-        ),
       ),
     );
   }
