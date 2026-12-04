@@ -1,7 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
+import '../../service/api.dart';
 import 'customerNavigation.dart';
 
 class Customerprofile extends StatefulWidget {
@@ -13,22 +15,174 @@ class Customerprofile extends StatefulWidget {
 
 class _CustomerprofileState extends State<Customerprofile> {
   final TextEditingController usernameController =
-      TextEditingController(text: 'Agitsa');
+      TextEditingController();
 
   final TextEditingController emailController =
-      TextEditingController(text: 'user@gmail.com');
+      TextEditingController();
+
+  final TextEditingController phoneController =
+      TextEditingController();
 
   final TextEditingController addressController =
-      TextEditingController(
-    text: 'Jl. Contoh No. 12, RT 01/RW 02, Kel. Sukamaju, Kec. Cilandak, Jakarta 12345.',
-  );
+      TextEditingController();
+
+  bool isLoading = true;
+  bool isSaving = false;
+  bool isUploading = false;
+
+  String? profileImage;
+
+  final ImagePicker imagePicker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    loadProfile();
+  }
 
   @override
   void dispose() {
     usernameController.dispose();
     emailController.dispose();
+    phoneController.dispose();
     addressController.dispose();
     super.dispose();
+  }
+
+  // GET PROFILE
+  Future<void> loadProfile() async {
+    try {
+      final response = await ApiService.get('/profile');
+
+      final data = response['data'];
+
+      if (!mounted) return;
+
+      setState(() {
+        usernameController.text = data['username']?.toString() ?? '';
+        emailController.text = data['email']?.toString() ?? '';
+        phoneController.text = data['phone']?.toString() ?? '';
+        addressController.text = data['address']?.toString() ?? '';
+        profileImage = data['profileImage']?.toString();
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengambil profil: $e'),
+        ),
+      );
+    }
+  }
+
+  // UPDATE PROFILE
+  Future<void> updateProfile() async {
+    setState(() {
+      isSaving = true;
+    });
+
+    try {
+      await ApiService.put('/profile', {
+        'username': usernameController.text.trim(),
+        'email': emailController.text.trim(),
+        'phone': phoneController.text.trim().isEmpty
+            ? null
+            : phoneController.text.trim(),
+        'address': addressController.text.trim().isEmpty
+            ? null
+            : addressController.text.trim(),
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile updated successfully'),
+        ),
+      );
+
+      setState(() {
+        isSaving = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to update profile: $e'),
+        ),
+      );
+    }
+  }
+
+  // UPLOAD PROFILE IMAGE
+  Future<void> uploadProfileImage() async {
+    try {
+      final XFile? image = await imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+      );
+
+      if (image == null) return;
+
+      setState(() {
+        isUploading = true;
+      });
+
+      final response = await ApiService.putMultipart(
+        '/profile/image',
+        image,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        profileImage =
+            response['data']['profileImage']?.toString();
+        isUploading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile photo updated successfully'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isUploading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to upload profile photo: $e'),
+        ),
+      );
+    }
+  }
+
+  // LOGOUT
+  Future<void> logout() async {
+    await ApiService.logout();
+
+    if (!mounted) return;
+
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      '/login',
+      (route) => false,
+    );
   }
 
   @override
@@ -63,13 +217,65 @@ class _CustomerprofileState extends State<Customerprofile> {
 
                 const SizedBox(height: 25),
 
-                const CircleAvatar(
-                  radius: 40,
-                  backgroundColor: Colors.white,
-                  child: Icon(
-                    Icons.person,
-                    size: 45,
-                    color: AppColors.primary,
+                // Profile Image
+                GestureDetector(
+                  onTap: isUploading ? null : uploadProfileImage,
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 40,
+                        backgroundColor: Colors.white,
+                        child: ClipOval(
+                          child: profileImage != null &&
+                                  profileImage!.isNotEmpty
+                              ? Image.network(
+                                  profileImage!,
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
+                                  errorBuilder:
+                                      (context, error, stackTrace) {
+                                    return const Icon(
+                                      Icons.person,
+                                      size: 45,
+                                      color: AppColors.primary,
+                                    );
+                                  },
+                                )
+                              : const Icon(
+                                  Icons.person,
+                                  size: 45,
+                                  color: AppColors.primary,
+                                ),
+                        ),
+                      ),
+
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: const BoxDecoration(
+                            color: AppColors.secondary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: isUploading
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.camera_alt,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
@@ -97,115 +303,129 @@ class _CustomerprofileState extends State<Customerprofile> {
 
           // Personal Information
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 18,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Personal Information',
-                    style: AppTextStyles.subHeading.copyWith(
-                      color: Colors.black,
-                      fontSize: 17,
+            child: isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
                     ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  _buildTextField(
-                    label: 'Username',
-                    controller: usernameController,
-                  ),
-
-                  const SizedBox(height: 13),
-
-                  _buildTextField(
-                    label: 'Email',
-                    controller: emailController,
-                  ),
-
-                  const SizedBox(height: 13),
-
-                  _buildTextField(
-                    label: 'Address',
-                    controller: addressController,
-                    maxLines: 3,
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  // Save Change Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 43,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Profile updated'),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 18,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Personal Information',
+                          style: AppTextStyles.subHeading.copyWith(
+                            color: Colors.black,
+                            fontSize: 17,
                           ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25),
                         ),
-                      ),
-                      child: Text(
-                        'Save Change',
-                        style: AppTextStyles.body.copyWith(
-                          color: AppColors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
+
+                        const SizedBox(height: 16),
+
+                        _buildTextField(
+                          label: 'Username',
+                          controller: usernameController,
                         ),
-                      ),
+
+                        const SizedBox(height: 13),
+
+                        _buildTextField(
+                          label: 'Email',
+                          controller: emailController,
+                        ),
+
+                        const SizedBox(height: 13),
+
+                        _buildTextField(
+                          label: 'Phone Number',
+                          controller: phoneController,
+                        ),
+
+                        const SizedBox(height: 13),
+
+                        _buildTextField(
+                          label: 'Address',
+                          controller: addressController,
+                          maxLines: 3,
+                        ),
+
+                        const SizedBox(height: 15),
+
+                        // Save Change Button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 43,
+                          child: ElevatedButton(
+                            onPressed: isSaving
+                                ? null
+                                : updateProfile,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(25),
+                              ),
+                            ),
+                            child: isSaving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    'Save Change',
+                                    style: AppTextStyles.body.copyWith(
+                                      color: AppColors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 13),
+
+                        // Logout Button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 43,
+                          child: OutlinedButton.icon(
+                            onPressed: logout,
+                            icon: const Icon(
+                              Icons.logout,
+                              size: 16,
+                              color: Color(0xFFE45B65),
+                            ),
+                            label: Text(
+                              'Logout',
+                              style: AppTextStyles.body.copyWith(
+                                color: const Color(0xFFE45B65),
+                                fontSize: 13,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(
+                                color: Color(0xFFD8D8D8),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(25),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-
-                  const SizedBox(height: 13),
-
-                  // Logout Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 43,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pushNamedAndRemoveUntil(
-                          context,
-                          '/login',
-                          (route) => false,
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.logout,
-                        size: 16,
-                        color: Color(0xFFE45B65),
-                      ),
-                      label: Text(
-                        'Logout',
-                        style: AppTextStyles.body.copyWith(
-                          color: const Color(0xFFE45B65),
-                          fontSize: 13,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                          color: Color(0xFFD8D8D8),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
