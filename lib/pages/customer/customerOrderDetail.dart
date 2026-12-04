@@ -16,6 +16,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
   Map<String, dynamic>? order;
   Map<String, dynamic>? detail;
+  List<Map<String, dynamic>> progressList = [];
 
   @override
   void didChangeDependencies() {
@@ -38,6 +39,8 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
   Future<void> loadOrderDetail(int orderId) async {
     try {
       final response = await ApiService.get('/orders/$orderId');
+      final progressResponse =
+          await ApiService.get('/order-progress/$orderId');
 
       if (!mounted) return;
 
@@ -45,11 +48,15 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
       setState(() {
         order = Map<String, dynamic>.from(data['orders']);
+
         final details = data['details'] as List;
 
         detail = details.isNotEmpty
             ? Map<String, dynamic>.from(details.first)
             : null;
+
+        progressList =
+            List<Map<String, dynamic>>.from(progressResponse['data']);
 
         isLoading = false;
       });
@@ -268,18 +275,37 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           // ORDER PROGRESS
           _buildSection(
             title: 'Order Progress',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildProgressItem(
-                  title: status.replaceAll('_', ' '),
-                  description: getStatusDescription(status),
-                  date: formatDate(order!['updatedAt']),
-                  status: 2,
-                  isLast: true,
-                ),
-              ],
-            ),
+            child: progressList.isEmpty
+                ? Text(
+                    'Progress has not been updated yet.',
+                    style: AppTextStyles.body.copyWith(
+                      fontSize: 12,
+                      color: Colors.black54,
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: List.generate(progressList.length, (index) {
+                      final progress = progressList[index];
+                      final progressStatus =
+                          progress['status']?.toString() ?? '';
+                      final description =
+                          progress['description']?.toString() ?? '';
+
+                      return _buildProgressItem(
+                        title: progressStatus.replaceAll('_', ' '),
+                        description: description.isNotEmpty
+                            ? description
+                            : getStatusDescription(progressStatus),
+                        date: formatDate(
+                          progress['createdAt']?.toString(),
+                        ),
+                        status: index == progressList.length - 1 ? 2 : 1,
+                        isLast: index == progressList.length - 1,
+                        imageUrl: progress['imageUrl']?.toString(),
+                      );
+                    }),
+                  ),
           ),
 
           const SizedBox(height: 16),
@@ -432,6 +458,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     required String date,
     required int status,
     bool isLast = false,
+    String? imageUrl,
   }) {
     Color circleColor;
 
@@ -507,6 +534,21 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                       style: AppTextStyles.body.copyWith(
                         fontSize: 10,
                         color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                  if (imageUrl != null && imageUrl.isNotEmpty) ...[
+                    const SizedBox(height: 9),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        imageUrl,
+                        width: 150,
+                        height: 110,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox.shrink();
+                        },
                       ),
                     ),
                   ],
