@@ -4,10 +4,31 @@ import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 
 class CustomerProductDetail extends StatelessWidget {
-  const CustomerProductDetail({super.key});
+  final Map<String, dynamic> furniture;
+
+  const CustomerProductDetail({
+    super.key,
+    required this.furniture,
+  });
+
+  String formatPrice(dynamic value) {
+    final price = int.tryParse(value?.toString() ?? '') ?? 0;
+
+    final formatted = price.toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (match) => '${match[1]}.',
+    );
+
+    return 'Rp$formatted';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final imageUrl = furniture['imageUrl']?.toString() ?? '';
+    final productName = furniture['name']?.toString() ?? 'Furniture';
+    final description = furniture['description']?.toString() ?? '';
+    final price = formatPrice(furniture['basePrice']);
+
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
@@ -59,27 +80,35 @@ class CustomerProductDetail extends StatelessWidget {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(17),
-                        child: Image.network(
-                          'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=800',
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Center(
-                              child: Icon(
-                                Icons.chair,
-                                size: 85,
-                                color: AppColors.primary,
+                        child: imageUrl.isNotEmpty
+                            ? Image.network(
+                                imageUrl,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Center(
+                                    child: Icon(
+                                      Icons.chair,
+                                      size: 85,
+                                      color: AppColors.primary,
+                                    ),
+                                  );
+                                },
+                              )
+                            : const Center(
+                                child: Icon(
+                                  Icons.chair,
+                                  size: 85,
+                                  color: AppColors.primary,
+                                ),
                               ),
-                            );
-                          },
-                        ),
                       ),
                     ),
 
                     const SizedBox(height: 18),
 
-                    // PRODUCT NAME AND PRICE
+                    // PRODUCT CATEGORY
                     Text(
-                      'Chair & Sofa',
+                      furniture['category']?['name']?.toString() ?? '',
                       style: AppTextStyles.body.copyWith(
                         fontSize: 13,
                         color: Colors.black54,
@@ -88,12 +117,13 @@ class CustomerProductDetail extends StatelessWidget {
 
                     const SizedBox(height: 4),
 
+                    // PRODUCT NAME AND PRICE
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
-                            'Lounge Chair',
+                            productName,
                             style: AppTextStyles.heading.copyWith(
                               fontSize: 22,
                               color: AppColors.black,
@@ -101,7 +131,7 @@ class CustomerProductDetail extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'Rp850.000',
+                          price,
                           style: AppTextStyles.body.copyWith(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -132,7 +162,7 @@ class CustomerProductDetail extends StatelessWidget {
                     const SizedBox(height: 8),
 
                     Text(
-                      'A comfortable wooden lounge chair with a soft upholstered cushion, designed to create a cozy space for relaxing.',
+                      description.isNotEmpty ? description : '-',
                       style: AppTextStyles.body.copyWith(
                         fontSize: 13,
                         height: 1.5,
@@ -153,12 +183,12 @@ class CustomerProductDetail extends StatelessWidget {
 
                     const SizedBox(height: 12),
 
-                    _buildSpecification('Width', '80 cm'),
-                    _buildSpecification('Height', '90 cm'),
-                    _buildSpecification('Length', '75 cm'),
-                    _buildSpecification('Material', 'Solid Wood'),
-                    _buildSpecification('Finishing', 'Natural Matte'),
-                    _buildSpecification('Color', 'Olive Green & Brown'),
+                    _buildSpecification('Width', furniture['width']),
+                    _buildSpecification('Height', furniture['height']),
+                    _buildSpecification('Length', furniture['length']),
+                    _buildSpecification('Material', furniture['material']),
+                    _buildSpecification('Finishing', furniture['finishing']),
+                    _buildSpecification('Color', furniture['color']),
                   ],
                 ),
               ),
@@ -200,7 +230,13 @@ class CustomerProductDetail extends StatelessWidget {
   }
 
   // SPECIFICATION ITEM
-  Widget _buildSpecification(String title, String value) {
+  Widget _buildSpecification(String title, dynamic value) {
+    final specification = value?.toString() ?? '';
+
+    if (specification.isEmpty || specification == 'null') {
+      return const SizedBox.shrink();
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -214,7 +250,7 @@ class CustomerProductDetail extends StatelessWidget {
             ),
           ),
           Text(
-            value,
+            specification,
             style: AppTextStyles.body.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w600,
