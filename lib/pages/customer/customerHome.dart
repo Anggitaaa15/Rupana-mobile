@@ -1,10 +1,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
-import 'package:rupana_mobile/pages/customer/customerProductDetail.dart';
 import 'package:rupana_mobile/service/api.dart';
+
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
+import '../../widgets/customer/orderCard.dart';
+import '../../widgets/customer/headerButton.dart';
+import '../../widgets/customer/furnitureCard.dart';
 
 class Customerhome extends StatefulWidget {
   const Customerhome({super.key});
@@ -215,7 +218,7 @@ class _CustomerhomeState extends State<Customerhome> {
                     Row(
                       children: [
                         Expanded(
-                          child: _buildHeaderButton(
+                          child: HeaderButton(
                             icon: Icons.design_services,
                             label: 'Custom',
                             onTap: () => navigateTo('/customer-custom'),
@@ -223,7 +226,7 @@ class _CustomerhomeState extends State<Customerhome> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: _buildHeaderButton(
+                          child: HeaderButton(
                             icon: Icons.chair,
                             label: 'Catalog',
                             onTap: () => navigateTo('/customer-catalog'),
@@ -312,7 +315,7 @@ class _CustomerhomeState extends State<Customerhome> {
                         ),
                       )
                     else
-                      _buildOrderCard(activeOrder!),
+                      OrderCard(order: activeOrder!),
                   ],
                 ),
               ),
@@ -356,7 +359,9 @@ class _CustomerhomeState extends State<Customerhome> {
                           .map((furniture) {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: _buildFurnitureCard(furniture),
+                          child: FurnitureCard(
+                            furniture: furniture,
+                          ),
                         );
                       }),
                   ],
@@ -372,363 +377,6 @@ class _CustomerhomeState extends State<Customerhome> {
       // BOTTOM NAVIGATION
       bottomNavigationBar: const CustomerNavigation(
         currentIndex: 0,
-      ),
-    );
-  }
-
-  // ORDER CARD
-  Widget _buildOrderCard(Map<String, dynamic> order) {
-    final status = order['status'] ?? '';
-
-    int progress = 0;
-
-    if (status == 'WAITING_PAYMENT' ||
-        status == 'DP_PAID' ||
-        status == 'PAID') {
-      progress = 0;
-    } else if (status == 'IN_PRODUCTION' ||
-        status == 'READY_TO_SHIP') {
-      progress = 1;
-    } else if (status == 'COMPLETED') {
-      progress = 2;
-    }
-
-    final furnitureName = order['furnitureName'] ?? 'Furniture';
-    final quantity = order['quantity'] ?? 1;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.gray,
-          width: 0.8,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ORDER INFORMATION
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      furnitureName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      'Order ID: ${order['id']}',
-                      style: AppTextStyles.body.copyWith(
-                        fontSize: 11,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(width: 8),
-
-              Text(
-                'x$quantity',
-                style: AppTextStyles.body.copyWith(
-                  fontSize: 12,
-                  color: AppColors.black,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-
-          // ORDER PROGRESS
-          SizedBox(
-            height: 42,
-            child: Stack(
-              children: [
-                Positioned(
-                  top: 8,
-                  left: 25,
-                  right: 25,
-                  child: Container(
-                    height: 1.5,
-                    color: AppColors.gray,
-                  ),
-                ),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildProgressStep(
-                        'Received',
-                        true,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildProgressStep(
-                        'In Production',
-                        progress >= 1,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildProgressStep(
-                        'Completed',
-                        progress >= 2,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          // VIEW DETAIL
-          GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(
-                context,
-                '/customer-orders-detail',
-                arguments: order['id'],
-              );
-            },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'View Detail',
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.primary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-
-                const Icon(
-                  Icons.keyboard_double_arrow_right,
-                  color: AppColors.primary,
-                  size: 17,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // HEADER BUTTON
-  Widget _buildHeaderButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        height: 64,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.secondary,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                color: AppColors.white,
-                size: 23,
-              ),
-            ),
-
-            const SizedBox(width: 10),
-
-            Text(
-              label,
-              style: AppTextStyles.body.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: AppColors.black,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ORDER PROGRESS STEP
-  Widget _buildProgressStep(String label, bool isActive) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 18,
-          height: 18,
-          decoration: BoxDecoration(
-            color: isActive
-                ? AppColors.secondary
-                : AppColors.gray,
-            shape: BoxShape.circle,
-          ),
-          child: isActive
-              ? const Icon(
-                  Icons.check,
-                  color: Colors.white,
-                  size: 12,
-                )
-              : null,
-        ),
-
-        const SizedBox(height: 5),
-
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.body.copyWith(
-            fontSize: 9,
-            color: AppColors.black,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // FURNITURE CARD
-  Widget _buildFurnitureCard(Map<String, dynamic> furniture) {
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const CustomerProductDetail(),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        width: double.infinity,
-        height: 120,
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: AppColors.gray,
-            width: 0.8,
-          ),
-        ),
-        child: Row(
-          children: [
-            // PRODUCT INFORMATION
-            Expanded(
-              flex: 6,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Rp${furniture['basePrice']}',
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    furniture['name'] ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    furniture['description'] ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 10,
-                      height: 1.3,
-                      color: Colors.black54,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            // PRODUCT IMAGE
-            Expanded(
-              flex: 4,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.network(
-                  furniture['imageUrl'] ?? '',
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) {
-                      return child;
-                    }
-
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    );
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: const Color(0xFFF5EBDD),
-                      child: const Center(
-                        child: Icon(
-                          Icons.chair,
-                          color: Color(0xFF66091D),
-                          size: 35,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
