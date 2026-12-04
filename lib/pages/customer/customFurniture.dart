@@ -16,14 +16,15 @@ class Customfurniture extends StatefulWidget {
 }
 
 class _CustomfurnitureState extends State<Customfurniture> {
-  final TextEditingController furnitureNameController =
-      TextEditingController();
+  final TextEditingController furnitureNameController =TextEditingController();
   final TextEditingController widthController = TextEditingController();
   final TextEditingController heightController = TextEditingController();
   final TextEditingController lengthController = TextEditingController();
   final TextEditingController colorController = TextEditingController();
   final TextEditingController quantityController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
+  final TextEditingController addressController = TextEditingController();
+  
 
   final ImagePicker _picker = ImagePicker();
 
@@ -121,6 +122,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
     colorController.dispose();
     quantityController.dispose();
     notesController.dispose();
+    addressController.dispose();
     super.dispose();
   }
 
@@ -172,7 +174,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
                       onTap: pickImage,
                       child: Container(
                         width: double.infinity,
-                        height: 150,
+                        height: 270,
                         decoration: BoxDecoration(
                           color: const Color(0xFFFAFAFA),
                           borderRadius: BorderRadius.circular(16),
@@ -413,9 +415,9 @@ class _CustomfurnitureState extends State<Customfurniture> {
 
                     const SizedBox(height: 14),
 
-                    // PAYMENT METHOD
+                    // DELIVERY METHOD
                     Text(
-                      'Payment Method',
+                      'Delivery Method',
                       style: AppTextStyles.subHeading.copyWith(
                         fontSize: 13,
                         color: AppColors.black,
@@ -431,6 +433,19 @@ class _CustomfurnitureState extends State<Customfurniture> {
                         _buildPaymentOption('Pickup'),
                       ],
                     ),
+
+                    if (paymentMethod == 'Delivery') ...[
+                      const SizedBox(height: 12),
+
+                      _buildLabel('Shipping Address'),
+                      TextField(
+                        controller: addressController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          hintText: 'Enter your delivery address',
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 12),
                   ],
