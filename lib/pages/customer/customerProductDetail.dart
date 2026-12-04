@@ -201,6 +201,7 @@ class CustomerProductDetail extends StatelessWidget {
                 height: 50,
                 child: ElevatedButton(
                   onPressed: () {
+                    debugPrint('PRODUCT IMAGE URL: ${furniture['imageUrl']}');
                     Navigator.pushNamed(
                       context,
                       '/customer-custom',
