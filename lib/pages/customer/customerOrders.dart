@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
 import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
+import '../../service/api.dart';
 
 class Customerorders extends StatefulWidget {
   const Customerorders({super.key});
@@ -13,6 +15,9 @@ class Customerorders extends StatefulWidget {
 class _CustomerordersState extends State<Customerorders> {
   String selectedTab = 'All';
 
+  bool isLoading = true;
+  String? errorMessage;
+
   final List<String> tabs = [
     'All',
     'Ongoing',
@@ -20,49 +25,109 @@ class _CustomerordersState extends State<Customerorders> {
     'Cancelled',
   ];
 
-  final List<Map<String, dynamic>> orders = [
-    {
-      'name': 'Meja Belajar',
-      'orderId': 'ORD-2026-001',
-      'quantity': 'x1',
-      'date': 'Dec 3, 2026',
-      'status': 'Ongoing',
-      'progress': 1,
-    },
-    {
-      'name': 'Lounge Chair',
-      'orderId': 'ORD-2026-002',
-      'quantity': 'x1',
-      'date': 'Dec 3, 2026',
-      'status': 'Ongoing',
-      'progress': 1,
-    },
-    {
-      'name': 'Rak Buku',
-      'orderId': 'ORD-2026-003',
-      'quantity': 'x1',
-      'date': 'Dec 2, 2026',
-      'status': 'Completed',
-      'progress': 2,
-    },
-    {
-      'name': 'Sofa Minimalist',
-      'orderId': 'ORD-2026-004',
-      'quantity': 'x1',
-      'date': 'Dec 1, 2026',
-      'status': 'Cancelled',
-      'progress': 0,
-    },
-  ];
+  List<Map<String, dynamic>> orders = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadOrders();
+  }
+
+  // MENGAMBIL DATA PESANAN
+  Future<void> loadOrders() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final response = await ApiService.get('/orders');
+
+      if (!mounted) return;
+
+      setState(() {
+        orders = List<Map<String, dynamic>>.from(
+          response['data'],
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  // MENGUBAH STATUS BACKEND MENJADI STATUS TAB
+  String getOrderStatus(String status) {
+    switch (status) {
+      case 'COMPLETED':
+        return 'Completed';
+
+      case 'REJECTED':
+        return 'Cancelled';
+
+      default:
+        return 'Ongoing';
+    }
+  }
+
+  // MENGUBAH STATUS MENJADI PROGRESS
+  int getOrderProgress(String status) {
+    switch (status) {
+      case 'IN_PRODUCTION':
+      case 'READY_TO_SHIP':
+        return 1;
+
+      case 'COMPLETED':
+        return 2;
+
+      default:
+        return 0;
+    }
+  }
+
+  // FORMAT TANGGAL
+  String formatDate(String? date) {
+    if (date == null) return '-';
+
+    final parsedDate = DateTime.tryParse(date);
+
+    if (parsedDate == null) return '-';
+
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return '${months[parsedDate.month - 1]} ${parsedDate.day}, ${parsedDate.year}';
+  }
 
   List<Map<String, dynamic>> get filteredOrders {
     if (selectedTab == 'All') {
       return orders;
     }
 
-    return orders
-        .where((order) => order['status'] == selectedTab)
-        .toList();
+    return orders.where((order) {
+      return getOrderStatus(order['status'] ?? '') == selectedTab;
+    }).toList();
   }
 
   @override
@@ -173,28 +238,66 @@ class _CustomerordersState extends State<Customerorders> {
 
           // ORDER LIST
           Expanded(
-            child: filteredOrders.isEmpty
-                ? Center(
-                    child: Text(
-                      'No orders found',
-                      style: AppTextStyles.body.copyWith(
-                        fontSize: 14,
-                        color: Colors.black54,
-                      ),
+            child: isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-                    itemCount: filteredOrders.length,
-                    itemBuilder: (context, index) {
-                      final order = filteredOrders[index];
+                : errorMessage != null
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: loadOrders,
+                              child: const Text('Try Again'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : filteredOrders.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No orders found',
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 14,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          )
+                        : RefreshIndicator(
+                            color: AppColors.primary,
+                            onRefresh: loadOrders,
+                            child: ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                18,
+                                20,
+                                20,
+                              ),
+                              itemCount: filteredOrders.length,
+                              itemBuilder: (context, index) {
+                                final order = filteredOrders[index];
 
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 15),
-                        child: _buildOrderCard(order),
-                      );
-                    },
-                  ),
+                                return Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: 15,
+                                  ),
+                                  child: _buildOrderCard(order),
+                                );
+                              },
+                            ),
+                          ),
           ),
         ],
       ),
@@ -208,7 +311,9 @@ class _CustomerordersState extends State<Customerorders> {
 
   // ORDER CARD
   Widget _buildOrderCard(Map<String, dynamic> order) {
-    final int progress = order['progress'];
+    final String status = order['status'] ?? '';
+    final String orderStatus = getOrderStatus(status);
+    final int progress = getOrderProgress(status);
 
     return Container(
       width: double.infinity,
@@ -233,7 +338,7 @@ class _CustomerordersState extends State<Customerorders> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      order['name'],
+                      order['furnitureName'] ?? 'Furniture',
                       style: AppTextStyles.body.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -242,7 +347,7 @@ class _CustomerordersState extends State<Customerorders> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Order ID: ${order['orderId']}',
+                      'Order ID: ORD-${order['id']}',
                       style: AppTextStyles.body.copyWith(
                         fontSize: 11,
                         color: AppColors.black,
@@ -252,7 +357,7 @@ class _CustomerordersState extends State<Customerorders> {
                 ),
               ),
               Text(
-                order['quantity'],
+                'x${order['quantity'] ?? 1}',
                 style: AppTextStyles.body.copyWith(
                   fontSize: 11,
                   color: AppColors.black,
@@ -264,7 +369,7 @@ class _CustomerordersState extends State<Customerorders> {
           const SizedBox(height: 18),
 
           // ORDER PROGRESS
-          if (order['status'] == 'Cancelled')
+          if (orderStatus == 'Cancelled')
             Center(
               child: Text(
                 'Order Cancelled',
@@ -301,7 +406,7 @@ class _CustomerordersState extends State<Customerorders> {
                 ),
               ),
               Text(
-                order['date'],
+                formatDate(order['createdAt']),
                 style: AppTextStyles.body.copyWith(
                   fontSize: 10,
                   color: AppColors.primary,
