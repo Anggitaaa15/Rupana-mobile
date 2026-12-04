@@ -69,6 +69,39 @@ class ApiService {
     }
   }
 
+  // Mengirim request PUT dengan token
+  static Future<Map<String, dynamic>> put(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token tidak ditemukan. Silakan login kembali.');
+    }
+
+    final response = await http.put(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
   // Register
   static Future<Map<String, dynamic>> register(
     String username,
@@ -173,6 +206,71 @@ class ApiService {
         jsonDecode(response.body) as Map<String, dynamic>;
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
+
+  // Mengirim request PUT dengan gambar
+  static Future<Map<String, dynamic>> putMultipart(
+    String endpoint,
+    XFile image,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token tidak ditemukan. Silakan login kembali.');
+    }
+
+    final extension = image.name.split('.').last.toLowerCase();
+
+    String mimeType;
+
+    switch (extension) {
+      case 'jpg':
+      case 'jpeg':
+        mimeType = 'jpeg';
+        break;
+      case 'png':
+        mimeType = 'png';
+        break;
+      case 'webp':
+        mimeType = 'webp';
+        break;
+      default:
+        throw Exception('Format gambar harus JPG, PNG, atau WebP');
+    }
+
+    final request = http.MultipartRequest(
+      'PUT',
+      Uri.parse('$baseUrl$endpoint'),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+
+    final bytes = await image.readAsBytes();
+
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'image',
+        bytes,
+        filename: image.name,
+        contentType: MediaType('image', mimeType),
+      ),
+    );
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
       return responseData;
     } else {
       throw Exception(
