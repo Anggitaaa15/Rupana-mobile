@@ -3,6 +3,7 @@ import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
 import 'package:rupana_mobile/pages/customer/customerProductDetail.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
+import '../../service/api.dart';
 
 class Furniturecatalog extends StatefulWidget {
   const Furniturecatalog({super.key});
@@ -16,6 +17,12 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
 
   String selectedCategory = 'All';
 
+  bool isLoading = true;
+  String? errorMessage;
+
+  List<Map<String, dynamic>> furnitureList = [];
+  List<Map<String, dynamic>> categoryList = [];
+
   final List<String> categories = [
     'All',
     'Cupboards & Cabinets',
@@ -25,40 +32,11 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
     'Rack & Backdrop',
   ];
 
-  final List<Map<String, String>> furnitureList = [
-    {
-      'price': 'Rp650.000',
-      'name': 'sofa and shelf',
-      'description': 'A cozy sofa with a built-in shelf for extra storage.',
-      'category': 'Chair & Sofa',
-      'image':
-          'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600',
-    },
-    {
-      'price': 'Rp850.000',
-      'name': 'Lounge Chair',
-      'description': 'A comfortable chair designed for relaxing moments.',
-      'category': 'Chair & Sofa',
-      'image':
-          'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=600',
-    },
-    {
-      'price': 'Rp750.000',
-      'name': 'Minimalist Table',
-      'description': 'A simple table with a modern and elegant design.',
-      'category': 'Table',
-      'image':
-          'https://images.unsplash.com/photo-1499933374294-4584851497cc?w=600',
-    },
-    {
-      'price': 'Rp950.000',
-      'name': 'Wooden Cabinet',
-      'description': 'A simple cabinet with spacious storage.',
-      'category': 'Cupboards & Cabinets',
-      'image':
-          'https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=600',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    loadFurniture();
+  }
 
   @override
   void dispose() {
@@ -66,12 +44,98 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
     super.dispose();
   }
 
-  List<Map<String, String>> get filteredFurniture {
-    return furnitureList.where((furniture) {
-      final matchesCategory = selectedCategory == 'All' ||
-          furniture['category'] == selectedCategory;
+  Future<void> loadFurniture() async {
+    try {
+      final responses = await Future.wait([
+        ApiService.get('/furniture'),
+        ApiService.get('/category'),
+      ]);
 
-      final matchesSearch = furniture['name']!
+      if (!mounted) return;
+
+      setState(() {
+        furnitureList = List<Map<String, dynamic>>.from(
+          responses[0]['data'],
+        ).where((furniture) {
+          return furniture['isAvailable'] == true;
+        }).toList();
+
+        categoryList = List<Map<String, dynamic>>.from(
+          responses[1]['data'],
+        );
+
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+        isLoading = false;
+      });
+    }
+  }
+
+  String getCategoryName(dynamic categoryId) {
+    final category = categoryList.firstWhere(
+      (item) => item['id'].toString() == categoryId.toString(),
+      orElse: () => {},
+    );
+
+    final name = category['name']?.toString() ?? '';
+
+    switch (name) {
+      case 'Lemari & Kabinet':
+        return 'Cupboards & Cabinets';
+      case 'Meja':
+        return 'Table';
+      case 'Kursi & Sofa':
+        return 'Chair & Sofa';
+      case 'Tempat Tidur':
+        return 'Bed';
+      case 'Rak':
+        return 'Rack & Backdrop';
+      default:
+        return name;
+    }
+  }
+
+  String getCategoryImage(String category) {
+    switch (category) {
+      case 'Cupboards & Cabinets':
+        return 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=100';
+      case 'Table':
+        return 'https://images.unsplash.com/photo-1499933374294-4584851497cc?w=100';
+      case 'Chair & Sofa':
+        return 'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=100';
+      case 'Bed':
+        return 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=100';
+      case 'Rack & Backdrop':
+        return 'https://images.unsplash.com/photo-1594620302200-9a762244a156?w=100';
+      default:
+        return '';
+    }
+  }
+
+  String formatPrice(dynamic value) {
+    final price = int.tryParse(value?.toString() ?? '') ?? 0;
+
+    final formatted = price.toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (match) => '${match[1]}.',
+    );
+
+    return 'Rp$formatted';
+  }
+
+  List<Map<String, dynamic>> get filteredFurniture {
+    return furnitureList.where((furniture) {
+      final categoryName = getCategoryName(furniture['categoryId']);
+
+      final matchesCategory = selectedCategory == 'All' ||
+          categoryName == selectedCategory;
+
+      final matchesSearch = (furniture['name']?.toString() ?? '')
           .toLowerCase()
           .contains(searchController.text.toLowerCase());
 
@@ -98,9 +162,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
               height: 38,
               fit: BoxFit.contain,
             ),
-
             const SizedBox(width: 8),
-
             Text(
               'Rupana',
               style: AppTextStyles.logo.copyWith(
@@ -186,8 +248,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
                           const SizedBox(width: 6),
                       itemBuilder: (context, index) {
                         final category = categories[index];
-                        final isSelected =
-                            selectedCategory == category;
+                        final isSelected = selectedCategory == category;
 
                         return GestureDetector(
                           onTap: () {
@@ -197,7 +258,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
+                              horizontal: 10,
                             ),
                             decoration: BoxDecoration(
                               color: isSelected
@@ -206,15 +267,42 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             alignment: Alignment.center,
-                            child: Text(
-                              category,
-                              style: AppTextStyles.body.copyWith(
-                                fontSize: 10,
-                                color: isSelected
-                                    ? AppColors.white
-                                    : AppColors.black,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (category != 'All') ...[
+                                  ClipOval(
+                                    child: Image.network(
+                                      getCategoryImage(category),
+                                      width: 22,
+                                      height: 22,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (
+                                        context,
+                                        error,
+                                        stackTrace,
+                                      ) {
+                                        return const Icon(
+                                          Icons.chair,
+                                          size: 18,
+                                          color: AppColors.primary,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  category,
+                                  style: AppTextStyles.body.copyWith(
+                                    fontSize: 10,
+                                    color: isSelected
+                                        ? AppColors.white
+                                        : AppColors.black,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         );
@@ -227,18 +315,46 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
 
             // FURNITURE LIST
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 15),
-                itemCount: filteredFurniture.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _buildFurnitureCard(
-                      filteredFurniture[index],
-                    ),
-                  );
-                },
-              ),
+              child: isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : errorMessage != null
+                      ? Center(
+                          child: Text(
+                            errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.body,
+                          ),
+                        )
+                      : filteredFurniture.isEmpty
+                          ? Center(
+                              child: Text(
+                                'No furniture found',
+                                style: AppTextStyles.body,
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                0,
+                                20,
+                                15,
+                              ),
+                              itemCount: filteredFurniture.length,
+                              itemBuilder: (context, index) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: 12,
+                                  ),
+                                  child: _buildFurnitureCard(
+                                    filteredFurniture[index],
+                                  ),
+                                );
+                              },
+                            ),
             ),
           ],
         ),
@@ -252,7 +368,9 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
   }
 
   // FURNITURE CARD
-  Widget _buildFurnitureCard(Map<String, String> furniture) {
+  Widget _buildFurnitureCard(Map<String, dynamic> furniture) {
+    final imageUrl = furniture['imageUrl']?.toString() ?? '';
+
     return InkWell(
       onTap: () {
         Navigator.push(
@@ -285,7 +403,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    furniture['price']!,
+                    formatPrice(furniture['basePrice']),
                     style: AppTextStyles.body.copyWith(
                       fontSize: 10,
                       color: AppColors.primary,
@@ -296,7 +414,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
                   const SizedBox(height: 4),
 
                   Text(
-                    furniture['name']!,
+                    furniture['name']?.toString() ?? 'Furniture',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body.copyWith(
@@ -309,7 +427,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
                   const SizedBox(height: 3),
 
                   Text(
-                    furniture['description']!,
+                    furniture['description']?.toString() ?? '',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body.copyWith(
@@ -329,38 +447,44 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
               flex: 4,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(9),
-                child: Image.network(
-                  furniture['image']!,
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) {
-                      return child;
-                    }
+                child: imageUrl.isNotEmpty
+                    ? Image.network(
+                        imageUrl,
+                        width: double.infinity,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) {
+                            return child;
+                          }
 
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    );
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: const Color(0xFFF5EBDD),
-                      child: const Center(
-                        child: Icon(
-                          Icons.chair,
-                          color: AppColors.primary,
-                          size: 30,
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return _imagePlaceholder();
+                        },
+                      )
+                    : _imagePlaceholder(),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _imagePlaceholder() {
+    return Container(
+      color: const Color(0xFFF5EBDD),
+      child: const Center(
+        child: Icon(
+          Icons.chair,
+          color: AppColors.primary,
+          size: 30,
         ),
       ),
     );
