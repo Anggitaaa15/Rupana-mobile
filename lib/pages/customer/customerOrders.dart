@@ -17,6 +17,7 @@ class _CustomerordersState extends State<Customerorders> {
 
   bool isLoading = true;
   String? errorMessage;
+  String? profileImage;
 
   final List<String> tabs = [
     'All',
@@ -31,6 +32,7 @@ class _CustomerordersState extends State<Customerorders> {
   void initState() {
     super.initState();
     loadOrders();
+    loadProfile();
   }
 
   // MENGAMBIL DATA PESANAN
@@ -62,6 +64,21 @@ class _CustomerordersState extends State<Customerorders> {
           isLoading = false;
         });
       }
+    }
+  }
+
+  // MENGAMBIL FOTO PROFIL DARI BACKEND
+  Future<void> loadProfile() async {
+    try {
+      final response = await ApiService.get('/profile');
+
+      if (!mounted) return;
+
+      setState(() {
+        profileImage = response['data']['profileImage']?.toString();
+      });
+    } catch (e) {
+      // Foto profil tidak tersedia.
     }
   }
 
@@ -163,18 +180,23 @@ class _CustomerordersState extends State<Customerorders> {
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: ClipOval(
-              child: Image.network(
-                'https://i.pravatar.cc/100?img=47',
-                width: 40,
-                height: 40,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const CircleAvatar(
-                    radius: 20,
-                    child: Icon(Icons.person, size: 20),
-                  );
-                },
-              ),
+              child: profileImage != null && profileImage!.isNotEmpty
+                  ? Image.network(
+                      profileImage!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const CircleAvatar(
+                          radius: 20,
+                          child: Icon(Icons.person, size: 20),
+                        );
+                      },
+                    )
+                  : const CircleAvatar(
+                      radius: 20,
+                      child: Icon(Icons.person, size: 20),
+                    ),
             ),
           ),
         ],
