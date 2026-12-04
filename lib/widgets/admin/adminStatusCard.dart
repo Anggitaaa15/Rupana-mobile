@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -18,8 +19,8 @@ class AdminStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        height: 76,
-        padding: const EdgeInsets.all(10),
+        height: 84,
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: const Color(0xFFFAFAFA),
           border: Border.all(color: AppColors.gray),
@@ -28,8 +29,8 @@ class AdminStatusCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 36,
+              height: 36,
               decoration: const BoxDecoration(
                 color: AppColors.secondary,
                 shape: BoxShape.circle,
@@ -37,10 +38,10 @@ class AdminStatusCard extends StatelessWidget {
               child: Icon(
                 icon,
                 color: AppColors.white,
-                size: 19,
+                size: 21,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 9),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,7 +50,7 @@ class AdminStatusCard extends StatelessWidget {
                   Text(
                     title,
                     style: AppTextStyles.body.copyWith(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -57,7 +58,7 @@ class AdminStatusCard extends StatelessWidget {
                   Text(
                     '$count Orders',
                     style: AppTextStyles.body.copyWith(
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],
