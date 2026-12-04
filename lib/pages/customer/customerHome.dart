@@ -19,11 +19,13 @@ class _CustomerhomeState extends State<Customerhome> {
 
   bool isLoading = true;
   String? errorMessage;
+  String? profileImage;
 
   @override
   void initState() {
     super.initState();
     loadHomeData();
+    loadProfile();
   }
 
   @override
@@ -82,6 +84,21 @@ class _CustomerhomeState extends State<Customerhome> {
     return orders.isEmpty ? null : orders.first;
   }
 
+  // Mengambil foto profil dari backend
+  Future<void> loadProfile() async {
+    try {
+      final response = await ApiService.get('/profile');
+
+      if (!mounted) return;
+
+      setState(() {
+        profileImage = response['data']['profileImage']?.toString();
+      });
+    } catch (e) {
+      // Foto profil tidak tersedia.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,19 +132,25 @@ class _CustomerhomeState extends State<Customerhome> {
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: ClipOval(
-              child: Image.network(
-                'https://i.pravatar.cc/100?img=47',
-                width: 40,
-                height: 40,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const CircleAvatar(
-                    radius: 20,
-                    backgroundColor: Colors.white,
-                    child: Icon(Icons.person, color: Colors.grey),
-                  );
-                },
-              ),
+              child: profileImage != null && profileImage!.isNotEmpty
+                  ? Image.network(
+                      profileImage!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const CircleAvatar(
+                          radius: 20,
+                          backgroundColor: Colors.white,
+                          child: Icon(Icons.person, color: Colors.grey),
+                        );
+                      },
+                    )
+                  : const CircleAvatar(
+                      radius: 20,
+                      backgroundColor: Colors.white,
+                      child: Icon(Icons.person, color: Colors.grey),
+                    ),
             ),
           ),
         ],
