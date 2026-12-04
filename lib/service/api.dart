@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,10 +18,17 @@ class ApiService {
     String endpoint,
     Map<String, dynamic> body,
   ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token tidak ditemukan. Silakan login kembali.');
+    }
+
     final response = await http.post(
       Uri.parse('$baseUrl$endpoint'),
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
       },
       body: jsonEncode(body),
     );
@@ -28,8 +36,7 @@ class ApiService {
     final responseData =
         jsonDecode(response.body) as Map<String, dynamic>;
 
-    if (response.statusCode >= 200 &&
-        response.statusCode < 300) {
+    if (response.statusCode >= 200 && response.statusCode < 300) {
       return responseData;
     } else {
       throw Exception(
@@ -149,35 +156,16 @@ class ApiService {
     await prefs.remove(tokenKey);
   }
 
-  // Mengirim request POST dengan gambar
+  // Mengirim request POST dengan gambar opsional
   static Future<Map<String, dynamic>> postMultipart(
     String endpoint,
     Map<String, String> fields,
-    XFile image,
+    XFile? image,
   ) async {
     final token = await getToken();
 
     if (token == null) {
       throw Exception('Token tidak ditemukan. Silakan login kembali.');
-    }
-
-    final extension = image.name.split('.').last.toLowerCase();
-
-    String mimeType;
-
-    switch (extension) {
-      case 'jpg':
-      case 'jpeg':
-        mimeType = 'jpeg';
-        break;
-      case 'png':
-        mimeType = 'png';
-        break;
-      case 'webp':
-        mimeType = 'webp';
-        break;
-      default:
-        throw Exception('Format gambar harus JPG, PNG, atau WebP');
     }
 
     final request = http.MultipartRequest(
@@ -188,16 +176,38 @@ class ApiService {
     request.headers['Authorization'] = 'Bearer $token';
     request.fields.addAll(fields);
 
-    final bytes = await image.readAsBytes();
+    // Tambahkan gambar hanya jika tersedia
+    if (image != null) {
+      final extension = image.name.split('.').last.toLowerCase();
 
-    request.files.add(
-      http.MultipartFile.fromBytes(
-        'image',
-        bytes,
-        filename: image.name,
-        contentType: MediaType('image', mimeType),
-      ),
-    );
+      String mimeType;
+
+      switch (extension) {
+        case 'jpg':
+        case 'jpeg':
+          mimeType = 'jpeg';
+          break;
+        case 'png':
+          mimeType = 'png';
+          break;
+        case 'webp':
+          mimeType = 'webp';
+          break;
+        default:
+          throw Exception('Format gambar harus JPG, PNG, atau WebP');
+      }
+
+      final bytes = await image.readAsBytes();
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          bytes,
+          filename: image.name,
+          contentType: MediaType('image', mimeType),
+        ),
+      );
+    }
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
@@ -213,7 +223,6 @@ class ApiService {
       );
     }
   }
-
 
   // Mengirim request PUT dengan gambar
   static Future<Map<String, dynamic>> putMultipart(
