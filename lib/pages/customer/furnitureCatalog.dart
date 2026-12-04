@@ -19,6 +19,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
 
   bool isLoading = true;
   String? errorMessage;
+  String? profileImage;
 
   List<Map<String, dynamic>> furnitureList = [];
   List<Map<String, dynamic>> categoryList = [];
@@ -36,6 +37,7 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
   void initState() {
     super.initState();
     loadFurniture();
+    loadProfile();
   }
 
   @override
@@ -73,6 +75,20 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
         errorMessage = e.toString();
         isLoading = false;
       });
+    }
+  }
+
+  Future<void> loadProfile() async {
+    try {
+      final response = await ApiService.get('/profile');
+
+      if (!mounted) return;
+
+      setState(() {
+        profileImage = response['data']['profileImage']?.toString();
+      });
+    } catch (e) {
+      // Foto profil tidak tersedia.
     }
   }
 
@@ -176,18 +192,17 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: ClipOval(
-              child: Image.network(
-                'https://i.pravatar.cc/100?img=47',
-                width: 40,
-                height: 40,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const CircleAvatar(
-                    radius: 20,
-                    child: Icon(Icons.person, size: 20),
-                  );
-                },
-              ),
+              child: profileImage != null && profileImage!.isNotEmpty
+                  ? Image.network(
+                      profileImage!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return _profilePlaceholder();
+                      },
+                    )
+                  : _profilePlaceholder(),
             ),
           ),
         ],
@@ -363,6 +378,20 @@ class _FurniturecatalogState extends State<Furniturecatalog> {
       // BOTTOM NAVIGATION
       bottomNavigationBar: const CustomerNavigation(
         currentIndex: 1,
+      ),
+    );
+  }
+
+  // PROFILE PLACEHOLDER
+  Widget _profilePlaceholder() {
+    return Container(
+      width: 40,
+      height: 40,
+      color: const Color(0xFFF5EBDD),
+      child: const Icon(
+        Icons.person,
+        size: 22,
+        color: AppColors.primary,
       ),
     );
   }
