@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -202,7 +201,11 @@ class CustomerProductDetail extends StatelessWidget {
                 height: 50,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, '/customer-custom');
+                    Navigator.pushNamed(
+                      context,
+                      '/customer-custom',
+                      arguments: furniture,
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
