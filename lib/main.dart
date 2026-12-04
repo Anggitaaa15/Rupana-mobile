@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:rupana_mobile/pages/admin/adminHome.dart';
+import 'package:rupana_mobile/pages/admin/adminNavigation.dart';
+import 'package:rupana_mobile/pages/admin/adminOrder.dart';
+import 'package:rupana_mobile/pages/admin/adminOrderDetail.dart';
 import 'theme/appTheme.dart';
 import 'pages/splashScreen.dart';
 import 'pages/login.dart';
@@ -25,6 +29,10 @@ class MyApp extends StatelessWidget {
         '/': (context) => Splashscreen(),
         '/login': (context) => Login(),
         '/register': (context) => Register(),
+
+        // Admin
+        '/admin-home': (context) => const AdminNavigation(),
+        '/admin-order-detail': (context) => AdminOrderDetail(),
       },
     );
   }
