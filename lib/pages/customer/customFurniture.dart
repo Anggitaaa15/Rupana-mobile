@@ -405,17 +405,27 @@ class _CustomfurnitureState extends State<Customfurniture> {
                         ),
                       ),
                       items: categories.map((category) {
-                        return DropdownMenuItem<int>(
-                          value: category['id'],
-                          child: Text(
-                            category['name'],
-                            style: AppTextStyles.body.copyWith(
-                              fontSize: 10,
-                              color: AppColors.black,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+  final categoryName = category['name'].toString();
+
+  final Map<String, String> categoryTranslations = {
+    'Lemari & Kabinet': 'Wardrobes & Cabinets',
+    'Meja': 'Tables',
+    'Kursi & Sofa': 'Chairs & Sofas',
+    'Tempat Tidur': 'Beds',
+    'Rak & Backdrop': 'Shelves & Backdrops',
+  };
+
+  return DropdownMenuItem<int>(
+    value: category['id'],
+    child: Text(
+      categoryTranslations[categoryName] ?? categoryName,
+      style: AppTextStyles.body.copyWith(
+        fontSize: 10,
+        color: AppColors.black,
+      ),
+    ),
+  );
+}).toList(),
                       onChanged: (value) {
                         setState(() {
                           selectedCategoryId = value;
