@@ -394,6 +394,7 @@ class _CustomerordersState extends State<Customerorders> {
                   Navigator.pushNamed(
                     context,
                     '/customer-orders-detail',
+                    arguments: order['id'],
                   );
                 },
                 child: Text(
