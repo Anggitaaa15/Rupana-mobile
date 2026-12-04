@@ -128,13 +128,31 @@ class ApiService {
       throw Exception('Token tidak ditemukan. Silakan login kembali.');
     }
 
+    final extension = image.name.split('.').last.toLowerCase();
+
+    String mimeType;
+
+    switch (extension) {
+      case 'jpg':
+      case 'jpeg':
+        mimeType = 'jpeg';
+        break;
+      case 'png':
+        mimeType = 'png';
+        break;
+      case 'webp':
+        mimeType = 'webp';
+        break;
+      default:
+        throw Exception('Format gambar harus JPG, PNG, atau WebP');
+    }
+
     final request = http.MultipartRequest(
       'POST',
       Uri.parse('$baseUrl$endpoint'),
     );
 
     request.headers['Authorization'] = 'Bearer $token';
-
     request.fields.addAll(fields);
 
     final bytes = await image.readAsBytes();
@@ -144,7 +162,7 @@ class ApiService {
         'image',
         bytes,
         filename: image.name,
-        contentType: MediaType('image', 'jpeg'),
+        contentType: MediaType('image', mimeType),
       ),
     );
 
