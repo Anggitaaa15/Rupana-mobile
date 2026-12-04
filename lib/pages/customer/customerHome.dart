@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:rupana_mobile/pages/customer/customerNavigation.dart';
+import 'package:rupana_mobile/pages/customer/customerProductDetail.dart';
 import 'package:rupana_mobile/service/api.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -500,7 +502,11 @@ class _CustomerhomeState extends State<Customerhome> {
           // VIEW DETAIL
           GestureDetector(
             onTap: () {
-              navigateTo('/customer-orders-detail');
+              Navigator.pushNamed(
+                context,
+                '/customer-orders-detail',
+                arguments: order['id'],
+              );
             },
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -617,7 +623,12 @@ class _CustomerhomeState extends State<Customerhome> {
   Widget _buildFurnitureCard(Map<String, dynamic> furniture) {
     return InkWell(
       onTap: () {
-        navigateTo('/customer-catalog');
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const CustomerProductDetail(),
+          ),
+        );
       },
       borderRadius: BorderRadius.circular(15),
       child: Container(
