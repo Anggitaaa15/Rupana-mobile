@@ -172,6 +172,81 @@ class _CustomerprofileState extends State<Customerprofile> {
     }
   }
 
+  // DELETE PROFILE IMAGE
+  Future<void> deleteProfileImage() async {
+    try {
+      setState(() {
+        isUploading = true;
+      });
+
+      await ApiService.delete('/profile/image');
+
+      if (!mounted) return;
+
+      setState(() {
+        profileImage = null;
+        isUploading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile photo deleted successfully'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isUploading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to delete profile photo: $e'),
+        ),
+      );
+    }
+  }
+
+  // PROFILE IMAGE OPTIONS
+  void showProfileImageOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt),
+                title: const Text('Change Photo'),
+                onTap: () {
+                  Navigator.pop(context);
+                  uploadProfileImage();
+                },
+              ),
+              if (profileImage != null && profileImage!.isNotEmpty)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete,
+                    color: Colors.red,
+                  ),
+                  title: const Text(
+                    'Remove Photo',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    deleteProfileImage();
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   // LOGOUT
   Future<void> logout() async {
     await ApiService.logout();
@@ -219,7 +294,7 @@ class _CustomerprofileState extends State<Customerprofile> {
 
                 // Profile Image
                 GestureDetector(
-                  onTap: isUploading ? null : uploadProfileImage,
+                  onTap: isUploading ? null : showProfileImageOptions,
                   child: Stack(
                     children: [
                       CircleAvatar(
