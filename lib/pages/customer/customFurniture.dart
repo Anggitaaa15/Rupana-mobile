@@ -39,6 +39,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
   List<Map<String, dynamic>> categories = [];
   int? selectedCategoryId;
   bool isLoadingCategories = false;
+  bool isSubmitting = false;
 
   final List<String> materials = [
     'Solid Wood',
@@ -186,6 +187,59 @@ class _CustomfurnitureState extends State<Customfurniture> {
     );
   }
 
+
+  Future<void> submitOrder() async {
+    if (!validateForm()) return;
+
+    setState(() {
+      isSubmitting = true;
+    });
+
+    final fields = <String, String>{
+      'orderType': 'CUSTOM',
+      'furnitureName': furnitureNameController.text.trim(),
+      'categoryId': selectedCategoryId.toString(),
+      'material': selectedMaterial!,
+      'finishing': selectedFinishing!,
+      'width': widthController.text.trim(),
+      'height': heightController.text.trim(),
+      'length': lengthController.text.trim(),
+      'color': colorController.text.trim(),
+      'quantity': quantityController.text.trim(),
+      'deliveryMethod':
+          paymentMethod == 'Delivery' ? 'DELIVERY' : 'PICKUP',
+      'notes': notesController.text.trim(),
+    };
+
+    if (paymentMethod == 'Delivery') {
+      fields['shippingAddress'] = addressController.text.trim();
+    }
+
+    try {
+      await ApiService.postMultipart(
+        '/orders',
+        fields,
+        selectedImage!,
+      );
+
+      if (!mounted) return;
+
+      showMessage('Pesanan berhasil dikirim');
+
+      Navigator.pushNamed(context, '/customer-orders');
+    } catch (e) {
+      if (!mounted) return;
+
+      showMessage(e.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSubmitting = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -263,7 +317,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'JPG, PNG',
+                                    'JPG, PNG, WEBP',
                                     style: AppTextStyles.body.copyWith(
                                       fontSize: 12,
                                       color: Colors.black54,
@@ -520,30 +574,37 @@ class _CustomfurnitureState extends State<Customfurniture> {
                 width: double.infinity,
                 height: 43,
                 child: ElevatedButton(
-                  onPressed: () {
-                    if (validateForm()) {
-                      showMessage('Form berhasil divalidasi');
-                    }
-                  },
+                  onPressed: isSubmitting ? null : submitOrder,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.white,
+                    disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
                   ),
-                  child: Text(
-                    'Place Order',
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.white,
+                          ),
+                        )
+                      : Text(
+                          'Place Order',
+                          style: AppTextStyles.body.copyWith(
+                            color: AppColors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
             ),
+
           ],
         ),
       ),
