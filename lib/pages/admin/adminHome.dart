@@ -67,7 +67,7 @@ class _AdminHomeState extends State<AdminHome> {
           onRefresh: loadOrders,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(26, 16, 26, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -76,36 +76,39 @@ class _AdminHomeState extends State<AdminHome> {
                     Text(
                       'Rupana',
                       style: AppTextStyles.logo.copyWith(
-                        fontSize: 30,
+                        fontSize: 28,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const Spacer(),
                     const CircleAvatar(
-                      radius: 17,
+                      radius: 19,
                       backgroundColor: Color(0xFFF0E8E3),
                       child: Icon(
                         Icons.person,
                         color: AppColors.primary,
-                        size: 21,
+                        size: 23,
                       ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
                 Row(
                   children: [
                     Text(
                       'Hello, Admin!',
                       style: AppTextStyles.heading.copyWith(
-                        fontSize: 20,
+                        fontSize: 23,
                         color: AppColors.black,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    const Text('👋'),
+                    const Text(
+                      '👋',
+                      style: TextStyle(fontSize: 19),
+                    ),
                   ],
                 ),
 
@@ -142,49 +145,57 @@ class _AdminHomeState extends State<AdminHome> {
                 else ...[
                   Row(
                     children: [
-                      AdminStatusCard(
-                        title: 'Pending Review',
-                        count: countOrders('PENDING_REVIEW'),
-                        icon: Icons.access_time,
+                      Expanded(
+                        child: AdminStatusCard(
+                          title: 'Pending Review',
+                          count: countOrders('PENDING_REVIEW'),
+                          icon: Icons.access_time,
+                        ),
                       ),
-                      const SizedBox(width: 10),
-                      AdminStatusCard(
-                        title: 'In Production',
-                        count: countOrders('IN_PRODUCTION'),
-                        icon: Icons.handyman,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AdminStatusCard(
+                          title: 'In Production',
+                          count: countOrders('IN_PRODUCTION'),
+                          icon: Icons.handyman,
+                        ),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
 
                   Row(
                     children: [
-                      AdminStatusCard(
-                        title: 'Completed',
-                        count: countOrders('COMPLETED'),
-                        icon: Icons.check_circle_outline,
+                      Expanded(
+                        child: AdminStatusCard(
+                          title: 'Completed',
+                          count: countOrders('COMPLETED'),
+                          icon: Icons.check_circle_outline,
+                        ),
                       ),
-                      const SizedBox(width: 10),
-                      AdminStatusCard(
-                        title: 'Ready to Ship',
-                        count: countOrders('READY_TO_SHIP'),
-                        icon: Icons.local_shipping,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AdminStatusCard(
+                          title: 'Ready to Ship',
+                          count: countOrders('READY_TO_SHIP'),
+                          icon: Icons.local_shipping,
+                        ),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 24),
 
                   Text(
                     'Orders Need Review',
                     style: AppTextStyles.subHeading.copyWith(
-                      fontSize: 17,
+                      fontSize: 20,
                       color: AppColors.black,
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
 
                   if (reviewOrders.isEmpty)
                     Padding(
@@ -202,8 +213,7 @@ class _AdminHomeState extends State<AdminHome> {
                       return AdminOrderCard(
                         order: order,
                         onTap: () {
-                          // Navigasi ke detail pesanan ditambahkan
-                          // setelah halaman Admin Order Detail dibuat.
+                          // Navigasi ke detail pesanan ditambahkan nanti.
                         },
                       );
                     }),
