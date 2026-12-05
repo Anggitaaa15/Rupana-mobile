@@ -1,12 +1,15 @@
+
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:http_parser/http_parser.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Alamat backend Rupana
-  static const String baseUrl = 'https://97wxmzld-5000.asse.devtunnels.ms/api/v1';
+  static const String baseUrl =
+      'https://97wxmzld-5000.asse.devtunnels.ms/api/v1';
 
   // Key untuk menyimpan token
   static const String tokenKey = 'token';
@@ -24,19 +27,17 @@ class ApiService {
       body: jsonEncode(body),
     );
 
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 &&
         response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
     }
-  }
 
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
+  }
 
   // Mengirim request GET dengan token autentikasi
   static Future<Map<String, dynamic>> getAuthenticated(
@@ -56,17 +57,16 @@ class ApiService {
       },
     );
 
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 &&
         response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
     }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
   }
 
   // Mengambil daftar pesanan Craftsman
@@ -88,9 +88,7 @@ class ApiService {
     return await getAuthenticated('/order-progress/$orderId');
   }
 
-    // Memperbarui progress pesanan Craftsman
-  
-  // Memperbarui progress pesanan Craftsman
+  // Memperbarui progres pesanan Craftsman
   static Future<Map<String, dynamic>> updateOrderProgress(
     int orderId,
     String status,
@@ -103,11 +101,9 @@ class ApiService {
       throw Exception('Token login tidak ditemukan');
     }
 
-    final url = '$baseUrl/order-progress/$orderId';
-
     final request = http.MultipartRequest(
       'POST',
-      Uri.parse(url),
+      Uri.parse('$baseUrl/order-progress/$orderId'),
     );
 
     request.headers['Authorization'] = 'Bearer $token';
@@ -118,7 +114,7 @@ class ApiService {
     if (image != null) {
       final extension = image.name.split('.').last.toLowerCase();
 
-      MediaType contentType;
+      late final MediaType contentType;
 
       switch (extension) {
         case 'jpg':
@@ -147,48 +143,18 @@ class ApiService {
       );
     }
 
-    print('========== UPDATE ORDER PROGRESS ==========');
-    print('URL: $url');
-    print('Order ID: $orderId');
-    print('Status: $status');
-    print('Description: $description');
-    print('Image: ${image?.name ?? "Tidak ada gambar"}');
-
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
 
-    print('HTTP STATUS: ${response.statusCode}');
-    print('RESPONSE BODY:');
-    print(response.body);
-    print('===========================================');
-
-    dynamic decodedResponse;
-
-    try {
-      decodedResponse = jsonDecode(response.body);
-    } catch (e) {
-      throw Exception(
-        'Backend tidak mengembalikan JSON. '
-        'HTTP Status: ${response.statusCode}. '
-        'Response: ${response.body.substring(
-          0,
-          response.body.length > 500 ? 500 : response.body.length,
-        )}',
-      );
-    }
-
-    if (decodedResponse is! Map<String, dynamic>) {
-      throw Exception('Format respons backend tidak valid.');
-    }
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 &&
         response.statusCode < 300) {
-      return decodedResponse;
+      return responseData;
     }
 
     throw Exception(
-      decodedResponse['message'] ??
-          'Gagal memperbarui progress',
+      responseData['message'] ?? 'Gagal memperbarui progress',
     );
   }
 
@@ -217,10 +183,10 @@ class ApiService {
       'password': password,
     });
 
-    // Ambil token dari respons backend
+    // Mengambil token dari respons backend
     final token = response['data']['token'];
 
-    // Simpan token
+    // Menyimpan token
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(tokenKey, token);
 
@@ -237,5 +203,25 @@ class ApiService {
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(tokenKey);
+  }
+
+  // Mengubah respons HTTP menjadi Map JSON
+  static Map<String, dynamic> _decodeResponse(
+    http.Response response,
+  ) {
+    try {
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+
+      throw Exception('Format respons server tidak valid');
+    } on FormatException {
+      throw Exception(
+        'Server mengembalikan respons yang tidak valid '
+        '(HTTP ${response.statusCode})',
+      );
+    }
   }
 }
