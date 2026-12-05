@@ -22,7 +22,6 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
     fetchOrders();
   }
 
-  // Mengambil daftar pesanan Craftsman
   Future<void> fetchOrders() async {
     setState(() {
       isLoading = true;
@@ -42,8 +41,7 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
       if (!mounted) return;
 
       setState(() {
-        errorMessage =
-            e.toString().replaceFirst('Exception: ', '');
+        errorMessage = e.toString().replaceFirst('Exception: ', '');
         isLoading = false;
       });
     }
@@ -82,200 +80,341 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
         onRefresh: fetchOrders,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Welcome, Craftsman!',
-                style: AppTextStyles.heading,
-              ),
-
-              const SizedBox(height: 6),
-
-              Text(
-                'Manage your furniture production orders.',
-                style: AppTextStyles.body,
-              ),
+              _buildWelcomeBanner(),
 
               const SizedBox(height: 24),
 
-              // RINGKASAN PESANAN
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Orders in Production',
-                      style: AppTextStyles.body.copyWith(
-                        color: AppColors.white,
-                      ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Production Orders',
+                    style: AppTextStyles.subHeading.copyWith(
+                      fontSize: 19,
                     ),
-
-                    const SizedBox(height: 8),
-
-                    Text(
-                      isLoading ? '-' : '${orders.length}',
-                      style: AppTextStyles.heading.copyWith(
-                        color: AppColors.white,
-                        fontSize: 32,
-                      ),
+                  ),
+                  Text(
+                    '${orders.length} Orders',
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
                     ),
-
-                    Text(
-                      'Furniture orders currently being processed',
-                      style: AppTextStyles.body.copyWith(
-                        color: AppColors.white,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              Text(
-                'Production Orders',
-                style: AppTextStyles.subHeading,
+                  ),
+                ],
               ),
 
               const SizedBox(height: 14),
 
-              // LOADING
               if (isLoading)
                 const Center(
                   child: Padding(
-                    padding: EdgeInsets.all(30),
+                    padding: EdgeInsets.all(35),
                     child: CircularProgressIndicator(
                       color: AppColors.primary,
                     ),
                   ),
                 )
-
-              // ERROR
               else if (errorMessage != null)
-                Center(
-                  child: Column(
-                    children: [
-                      Text(
-                        errorMessage!,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.body,
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      ElevatedButton(
-                        onPressed: fetchOrders,
-                        child: const Text('Try Again'),
-                      ),
-                    ],
-                  ),
+                _buildMessage(
+                  Icons.error_outline,
+                  errorMessage!,
+                  action: true,
                 )
-
-              // EMPTY
               else if (orders.isEmpty)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(30),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 48,
-                          color: AppColors.gray,
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        Text(
-                          'No production orders yet',
-                          style: AppTextStyles.body,
-                        ),
-                      ],
-                    ),
-                  ),
+                _buildMessage(
+                  Icons.chair_outlined,
+                  'No production orders yet',
                 )
-
-              // ORDER LIST
               else
-                ...orders.map((order) {
-                  return Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.gray,
+                ...orders.take(3).map(
+                  (order) => _buildOrderCard(order),
+                ),
+
+              if (!isLoading && orders.length > 3)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Center(
+                    child: Text(
+                      'Showing 3 of ${orders.length} orders',
+                      style: AppTextStyles.body.copyWith(
+                        color: Colors.grey.shade600,
+                        fontSize: 12,
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          order['furnitureName'] ?? 'Furniture Order',
-                          style: AppTextStyles.subHeading.copyWith(
-                            fontSize: 16,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          'Customer: ${order['customerName'] ?? '-'}',
-                          style: AppTextStyles.body,
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        Text(
-                          'Category: ${order['categoryName'] ?? '-'}',
-                          style: AppTextStyles.body,
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        Text(
-                          'Quantity: ${order['quantity'] ?? '-'}',
-                          style: AppTextStyles.body,
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accent,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'IN PRODUCTION',
-                            style: AppTextStyles.body.copyWith(
-                              color: AppColors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+                  ),
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildWelcomeBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF66091D),
+            Color(0xFF8B3042),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -12,
+            top: -20,
+            child: Icon(
+              Icons.chair_alt_outlined,
+              size: 125,
+              color: Colors.white.withValues(alpha: 0.09),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'CRAFTSMAN WORKSPACE',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Welcome Back!',
+                style: AppTextStyles.heading.copyWith(
+                  color: Colors.white,
+                  fontSize: 25,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Ready to create something beautiful today?',
+                style: AppTextStyles.body.copyWith(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.inventory_2_outlined,
+                      color: Colors.white,
+                      size: 23,
+                    ),
+                  ),
+                  const SizedBox(width: 13),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isLoading ? '-' : '${orders.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 25,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Text(
+                        'Orders in Production',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrderCard(dynamic order) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 13),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: Colors.brown.withValues(alpha: 0.08),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 55,
+            height: 60,
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.chair_alt_outlined,
+              color: AppColors.primary,
+              size: 29,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  order['furnitureName'] ?? 'Furniture Order',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.subHeading.copyWith(
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Order #${order['id']}  •  ${order['customerName'] ?? '-'}',
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 11,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.inventory_2_outlined,
+                      size: 13,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${order['quantity'] ?? 0} Items',
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Icon(
+                      Icons.category_outlined,
+                      size: 13,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        order['categoryName'] ?? '-',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.body.copyWith(
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 5),
+          const Icon(
+            Icons.circle,
+            size: 9,
+            color: Color(0xFFD99A45),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessage(
+    IconData icon,
+    String message, {
+    bool action = false,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 30,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            size: 42,
+            color: AppColors.primary.withValues(alpha: 0.55),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body,
+          ),
+          if (action) ...[
+            const SizedBox(height: 14),
+            TextButton(
+              onPressed: fetchOrders,
+              child: const Text(
+                'Try Again',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
