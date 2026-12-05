@@ -1,5 +1,9 @@
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../../service/api.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -23,13 +27,25 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
   List<dynamic> details = [];
   List<dynamic> progress = [];
 
+  final TextEditingController notesController = TextEditingController();
+  final ImagePicker imagePicker = ImagePicker();
+
+  XFile? selectedImage;
+
   bool isLoading = true;
+  bool isUpdating = false;
   String? errorMessage;
 
   @override
   void initState() {
     super.initState();
     fetchOrderDetail();
+  }
+
+  @override
+  void dispose() {
+    notesController.dispose();
+    super.dispose();
   }
 
   Future<void> fetchOrderDetail() async {
@@ -76,6 +92,121 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
             e.toString().replaceFirst('Exception: ', '');
         isLoading = false;
       });
+    }
+  }
+
+  String get currentStatus {
+    return (order?['status'] ?? '').toString().toUpperCase();
+  }
+
+  String? get nextProgressStatus {
+    if (currentStatus == 'DP_PAID' || currentStatus == 'PAID') {
+      return 'IN_PRODUCTION';
+    }
+
+    if (currentStatus == 'IN_PRODUCTION') {
+      return 'READY_TO_SHIP';
+    }
+
+    return null;
+  }
+
+  Future<void> pickImage() async {
+    try {
+      final image = await imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+      );
+
+      if (!mounted || image == null) return;
+
+      setState(() {
+        selectedImage = image;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to select image: $e'),
+        ),
+      );
+    }
+  }
+
+  Future<void> submitProgress() async {
+    final status = nextProgressStatus;
+
+    if (status == null) return;
+
+    final notes = notesController.text.trim();
+
+    if (status == 'IN_PRODUCTION' && notes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter progress notes.'),
+        ),
+      );
+      return;
+    }
+
+    if (status == 'READY_TO_SHIP' && selectedImage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please upload the finished furniture photo.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      isUpdating = true;
+    });
+
+    try {
+      await ApiService.updateOrderProgress(
+        widget.orderId,
+        status,
+        notes,
+        image: selectedImage,
+      );
+
+      if (!mounted) return;
+
+      notesController.clear();
+
+      setState(() {
+        selectedImage = null;
+        isUpdating = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            status == 'IN_PRODUCTION'
+                ? 'Production progress updated successfully.'
+                : 'Order marked as ready to ship.',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      await fetchOrderDetail();
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isUpdating = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -135,17 +266,15 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 30),
       children: [
         _buildOrderHeader(),
-
         const SizedBox(height: 20),
-
         _buildFurnitureCard(detail, imageUrl),
-
         const SizedBox(height: 22),
-
         _buildProgressSection(),
-
+        if (nextProgressStatus != null) ...[
+          const SizedBox(height: 22),
+          _buildUpdateProgressForm(),
+        ],
         const SizedBox(height: 22),
-
         _buildOrderInformation(detail),
       ],
     );
@@ -171,9 +300,9 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
             color: const Color(0xFFFFF2DF),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Text(
-            'IN PRODUCTION',
-            style: TextStyle(
+          child: Text(
+            currentStatus.replaceAll('_', ' '),
+            style: const TextStyle(
               color: Color(0xFFAD702A),
               fontSize: 10,
               fontWeight: FontWeight.bold,
@@ -397,6 +526,269 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                   ],
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUpdateProgressForm() {
+    final status = nextProgressStatus!;
+    final isReadyToShip = status == 'READY_TO_SHIP';
+
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Update Progress',
+            style: AppTextStyles.subHeading.copyWith(
+              fontSize: 17,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isReadyToShip
+                ? 'Upload a photo of the finished furniture.'
+                : 'Add notes about the furniture production progress.',
+            style: AppTextStyles.body.copyWith(
+              color: Colors.grey.shade600,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Progress Status',
+            style: AppTextStyles.body.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 13,
+              vertical: 13,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.circle,
+                  color: AppColors.primary,
+                  size: 9,
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  status.replaceAll('_', ' '),
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 17),
+          Text(
+            isReadyToShip ? 'Completion Notes' : 'Progress Notes',
+            style: AppTextStyles.body.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: notesController,
+            maxLines: 4,
+            minLines: 3,
+            decoration: InputDecoration(
+              hintText: isReadyToShip
+                  ? 'Enter completion notes (optional)...'
+                  : 'Describe the current production progress...',
+              hintStyle: TextStyle(
+                color: Colors.grey.shade400,
+                fontSize: 12,
+              ),
+              filled: true,
+              fillColor: AppColors.background,
+              contentPadding: const EdgeInsets.all(14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.brown.withValues(alpha: 0.12),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.brown.withValues(alpha: 0.12),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ),
+          if (isReadyToShip) ...[
+            const SizedBox(height: 17),
+            Text(
+              'Finished Furniture Photo',
+              style: AppTextStyles.body.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: isUpdating ? null : pickImage,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.brown.withValues(alpha: 0.15),
+                  ),
+                ),
+                child: selectedImage == null
+                    ? Column(
+                        children: [
+                          const Icon(
+                            Icons.cloud_upload_outlined,
+                            color: AppColors.primary,
+                            size: 32,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Choose Furniture Photo',
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Select an image from your gallery',
+                            style: AppTextStyles.body.copyWith(
+                              color: Colors.grey.shade500,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: FutureBuilder<Uint8List>(
+                              future: selectedImage!.readAsBytes(),
+                              builder: (context, snapshot) {
+                                if (snapshot.hasData) {
+                                  return Image.memory(
+                                    snapshot.data!,
+                                    width: double.infinity,
+                                    height: 180,
+                                    fit: BoxFit.cover,
+                                  );
+                                }
+
+                                return const SizedBox(
+                                  height: 180,
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.image_outlined,
+                                color: AppColors.primary,
+                                size: 17,
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  selectedImage!.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.body.copyWith(
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: isUpdating
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          selectedImage = null;
+                                        });
+                                      },
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.red,
+                                  size: 19,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: isUpdating ? null : submitProgress,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: isUpdating
+                  ? const SizedBox(
+                      width: 21,
+                      height: 21,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Text(
+                      'Update Progress',
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
             ),
           ),
         ],
