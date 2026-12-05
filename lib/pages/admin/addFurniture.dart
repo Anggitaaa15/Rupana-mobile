@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../service/api.dart';
-import '../../widgets/customTextField.dart';
+import '../../theme/appColors.dart';
+import '../../theme/appTextStyles.dart';
 
 class AddFurniturePage extends StatefulWidget {
   const AddFurniturePage({super.key});
@@ -15,34 +16,52 @@ class AddFurniturePage extends StatefulWidget {
 }
 
 class _AddFurniturePageState extends State<AddFurniturePage> {
-  static const Color burgundy = Color(0xFF5B0F1F);
-  static const Color softYellow = Color(0xFFFADFAE);
+  final ImagePicker imagePicker = ImagePicker();
 
   final nameController = TextEditingController();
   final priceController = TextEditingController();
   final descriptionController = TextEditingController();
-  final materialController = TextEditingController();
-  final finishingController = TextEditingController();
-  final widthController = TextEditingController();
-  final heightController = TextEditingController();
-  final lengthController = TextEditingController();
+  final widthController = TextEditingController(text: '0');
+  final heightController = TextEditingController(text: '0');
+  final lengthController = TextEditingController(text: '0');
   final colorController = TextEditingController();
 
-  final ImagePicker imagePicker = ImagePicker();
+  Uint8List? selectedImage;
+  String? selectedImageName;
 
   List<dynamic> categories = [];
-  String? selectedCategoryId;
 
-  Uint8List? imageBytes;
-  String? imageName;
+  String? selectedCategory;
+  String? selectedMaterial;
+  String? selectedFinishing;
 
-  bool isLoadingCategories = true;
+  final List<String> materialOptions = [
+    'Solid Wood',
+    'Plywood',
+    'MDF',
+    'Particle Board',
+    'Stainless Steel',
+    'Fabric',
+    'Leather',
+  ];
+
+  final List<String> finishingOptions = [
+    'Natural Wood',
+    'Duco',
+    'HPL',
+    'Melamine',
+    'Veneer',
+    'Powder Coating',
+    'Glossy',
+  ];
+
+  bool isLoading = false;
   bool isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    loadCategories();
+    fetchCategories();
   }
 
   @override
@@ -50,8 +69,6 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     nameController.dispose();
     priceController.dispose();
     descriptionController.dispose();
-    materialController.dispose();
-    finishingController.dispose();
     widthController.dispose();
     heightController.dispose();
     lengthController.dispose();
@@ -59,38 +76,33 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     super.dispose();
   }
 
-  Future<void> loadCategories() async {
+  Future<void> fetchCategories() async {
+    setState(() => isLoading = true);
+
     try {
       final response = await ApiService.get('/category');
-      final data = response['data'];
 
       if (!mounted) return;
 
-      setState(() {
-        if (data is List) {
-          categories = data;
-        } else if (data is Map && data['categories'] is List) {
-          categories = data['categories'];
-        }
-
-        isLoadingCategories = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        isLoadingCategories = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memuat kategori: $error')),
-      );
+      if (response['success'] == true) {
+        setState(() {
+          categories = response['data'] ?? [];
+        });
+      }
+    } catch (e) {
+      debugPrint('Gagal mengambil kategori: $e');
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
   Future<void> pickImage() async {
     final XFile? image = await imagePicker.pickImage(
       source: ImageSource.gallery,
+      imageQuality: 85,
+      preferredCameraDevice: CameraDevice.rear,
     );
 
     if (image == null) return;
@@ -99,13 +111,66 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
 
     if (!mounted) return;
 
+    final extension = image.name.split('.').last.toLowerCase();
+
+    if (!['jpg', 'jpeg', 'png', 'webp'].contains(extension)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a JPEG, PNG, or WebP image'),
+        ),
+      );
+      return;
+    }
+
     setState(() {
-      imageBytes = bytes;
-      imageName = image.name;
+      selectedImage = bytes;
+      selectedImageName = image.name;
     });
   }
 
-  Widget buildField({
+  InputDecoration inputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: AppTextStyles.hint.copyWith(
+        fontSize: 11,
+      ),
+      filled: true,
+      fillColor: AppColors.gray.withOpacity(0.12),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 12,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: const BorderSide(
+          color: AppColors.primary,
+          width: 1,
+        ),
+      ),
+    );
+  }
+
+  Widget buildLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Text(
+        label,
+        style: AppTextStyles.hint.copyWith(
+          fontSize: 11,
+        ),
+      ),
+    );
+  }
+
+  Widget buildTextField({
     required String label,
     required String hint,
     required TextEditingController controller,
@@ -115,20 +180,51 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: burgundy,
-          ),
-        ),
-        const SizedBox(height: 7),
-        CustomTextField(
-          hintText: hint,
+        buildLabel(label),
+        TextFormField(
           controller: controller,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          style: AppTextStyles.body.copyWith(
+            fontSize: 12,
+          ),
+          decoration: inputDecoration(hint),
         ),
-        const SizedBox(height: 15),
+      ],
+    );
+  }
+
+  Widget buildDropdown({
+    required String label,
+    required String hint,
+    required String? value,
+    required List<String> items,
+    required Function(String?) onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        buildLabel(label),
+        DropdownButtonFormField<String>(
+          value: value,
+          isExpanded: true,
+          icon: const Icon(
+            Icons.keyboard_arrow_down,
+            color: AppColors.black,
+            size: 22,
+          ),
+          decoration: inputDecoration(hint),
+          style: AppTextStyles.body.copyWith(
+            fontSize: 12,
+          ),
+          items: items.map((item) {
+            return DropdownMenuItem<String>(
+              value: item,
+              child: Text(item),
+            );
+          }).toList(),
+          onChanged: onChanged,
+        ),
       ],
     );
   }
@@ -137,120 +233,139 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Category',
-          style: TextStyle(
+        buildLabel('Category'),
+        DropdownButtonFormField<String>(
+          value: selectedCategory,
+          isExpanded: true,
+          icon: const Icon(
+            Icons.keyboard_arrow_down,
+            color: AppColors.black,
+            size: 22,
+          ),
+          decoration: inputDecoration('Select category'),
+          style: AppTextStyles.body.copyWith(
             fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: burgundy,
           ),
+          items: categories.map<DropdownMenuItem<String>>((category) {
+            return DropdownMenuItem<String>(
+              value: category['id'].toString(),
+              child: Text(category['name'].toString()),
+            );
+          }).toList(),
+          onChanged: (value) {
+            setState(() => selectedCategory = value);
+          },
         ),
-        const SizedBox(height: 7),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF4F4F4),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: isLoadingCategories
-              ? const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: LinearProgressIndicator(),
-                )
-              : DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: selectedCategoryId,
-                    isExpanded: true,
-                    hint: const Text(
-                      'Select category',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    items: categories.map((category) {
-                      return DropdownMenuItem<String>(
-                        value: category['id'].toString(),
-                        child: Text(
-                          category['name'] ?? '',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        selectedCategoryId = value;
-                      });
-                    },
-                  ),
-                ),
-        ),
-        const SizedBox(height: 15),
       ],
     );
   }
 
   Widget buildImagePicker() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Furniture Photo',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: burgundy,
+    return GestureDetector(
+      onTap: pickImage,
+      child: Container(
+        width: double.infinity,
+        height: 270,
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.primary,
+            width: 0.8,
           ),
         ),
-        const SizedBox(height: 8),
-        GestureDetector(
-          onTap: pickImage,
-          child: Container(
-            width: double.infinity,
-            height: 170,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF4F4F4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: imageBytes != null
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.memory(
-                      imageBytes!,
-                      fit: BoxFit.contain,
-                    ),
-                  )
-                : const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_photo_alternate_outlined,
-                        size: 35,
-                        color: burgundy,
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Tap to upload photo',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ],
+        child: selectedImage != null
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.memory(
+                  selectedImage!,
+                  width: double.infinity,
+                  height: 270,
+                  fit: BoxFit.cover,
+                ),
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.add_photo_alternate,
+                    color: AppColors.primary,
+                    size: 60,
                   ),
-          ),
-        ),
-        const SizedBox(height: 15),
-      ],
+                  const SizedBox(height: 5),
+                  Text(
+                    'Upload Furniture Image',
+                    style: AppTextStyles.body.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Choose image',
+                    style: AppTextStyles.hint.copyWith(
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 
-  Future<void> saveFurniture() async {
-    if (nameController.text.trim().isEmpty ||
-        selectedCategoryId == null ||
+  Widget buildDimensionField({
+    required String label,
+    required TextEditingController controller,
+  }) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          buildLabel(label),
+          TextFormField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body.copyWith(
+              fontSize: 11,
+            ),
+            decoration: inputDecoration('').copyWith(
+              suffixText: 'cm',
+              suffixStyle: AppTextStyles.hint.copyWith(
+                fontSize: 10,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 12,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: AppTextStyles.subHeading.copyWith(
+        fontSize: 14,
+        color: AppColors.black,
+      ),
+    );
+  }
+
+  Future<void> addFurniture() async {
+    if (selectedImage == null ||
+        nameController.text.trim().isEmpty ||
         priceController.text.trim().isEmpty ||
-        imageBytes == null) {
+        descriptionController.text.trim().isEmpty ||
+        selectedCategory == null ||
+        selectedMaterial == null ||
+        selectedFinishing == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Lengkapi nama, kategori, harga, dan foto furniture'),
+          content: Text('Please complete all required fields'),
         ),
       );
       return;
@@ -261,59 +376,63 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     if (price == null || price <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harga harus berupa angka lebih dari 0'),
+          content: Text('Invalid furniture price'),
         ),
       );
       return;
     }
 
-    setState(() {
-      isSaving = true;
-    });
+    setState(() => isSaving = true);
 
     try {
       final fields = <String, String>{
+        'categoryId': selectedCategory!,
         'name': nameController.text.trim(),
-        'categoryId': selectedCategoryId!,
-        'basePrice': price.toString(),
         'description': descriptionController.text.trim(),
-        'defaultMaterial': materialController.text.trim(),
-        'finishing': finishingController.text.trim(),
+        'basePrice': price.toString(),
+        'defaultMaterial': selectedMaterial!,
+        'finishing': selectedFinishing!,
         'width': widthController.text.trim(),
         'height': heightController.text.trim(),
         'length': lengthController.text.trim(),
         'color': colorController.text.trim(),
       };
 
-      await ApiService.postMultipart(
+      final response = await ApiService.postMultipart(
         '/furniture',
         fields,
-        imageBytes!,
-        imageName ?? 'furniture.jpg',
+        selectedImage!,
+        selectedImageName ?? 'furniture.jpg',
       );
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Furniture berhasil ditambahkan'),
-        ),
-      );
+      if (response['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Furniture successfully added'),
+          ),
+        );
 
-      Navigator.pop(context, true);
-    } catch (error) {
+        Navigator.pop(context, true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              response['message'] ?? 'Failed to add furniture',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal menambahkan furniture: $error'),
-        ),
+        SnackBar(content: Text('Error: $e')),
       );
     } finally {
       if (mounted) {
-        setState(() {
-          isSaving = false;
-        });
+        setState(() => isSaving = false);
       }
     }
   }
@@ -321,136 +440,194 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAF8),
-      appBar: AppBar(
-        backgroundColor: burgundy,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'Add Furniture',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            buildImagePicker(),
-
-            buildField(
-              label: 'Furniture Name',
-              hint: 'Enter furniture name',
-              controller: nameController,
-            ),
-
-            buildCategoryDropdown(),
-
-            buildField(
-              label: 'Price',
-              hint: 'Enter furniture price',
-              controller: priceController,
-              keyboardType: TextInputType.number,
-            ),
-
-            buildField(
-              label: 'Description',
-              hint: 'Enter furniture description',
-              controller: descriptionController,
-            ),
-
-            buildField(
-              label: 'Material',
-              hint: 'Enter furniture material',
-              controller: materialController,
-            ),
-
-            buildField(
-              label: 'Finishing',
-              hint: 'Enter furniture finishing',
-              controller: finishingController,
-            ),
-
-            const Text(
-              'Dimensions',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: burgundy,
-              ),
-            ),
-            const SizedBox(height: 7),
-
-            Row(
-              children: [
-                Expanded(
-                  child: CustomTextField(
-                    hintText: 'Width',
-                    controller: widthController,
-                  ),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: isLoading
+            ? const Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.primary,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: CustomTextField(
-                    hintText: 'Height',
-                    controller: heightController,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: CustomTextField(
-                    hintText: 'Length',
-                    controller: lengthController,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 15),
-
-            buildField(
-              label: 'Color',
-              hint: 'Enter furniture color',
-              controller: colorController,
-            ),
-
-            const SizedBox(height: 10),
-
-            SizedBox(
-              width: double.infinity,
-              height: 45,
-              child: ElevatedButton(
-                onPressed: isSaving ? null : saveFurniture,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: burgundy,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: isSaving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+              )
+            : Column(
+                children: [
+                  // HEADER
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: const Icon(
+                            Icons.close,
+                            size: 23,
+                            color: AppColors.black,
+                          ),
                         ),
-                      )
-                    : const Text(
-                        'Save Furniture',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              'Add Furniture',
+                              style: AppTextStyles.subHeading.copyWith(
+                                fontSize: 17,
+                                color: AppColors.black,
+                              ),
+                            ),
+                          ),
                         ),
+                        const SizedBox(width: 23),
+                      ],
+                    ),
+                  ),
+
+                  // FORM YANG BISA DI-SCROLL
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          buildImagePicker(),
+
+                          const SizedBox(height: 18),
+
+                          buildSectionTitle('Furniture Details'),
+
+                          const SizedBox(height: 8),
+
+                          buildTextField(
+                            label: 'Furniture Name',
+                            hint: 'Enter furniture name',
+                            controller: nameController,
+                          ),
+
+                          const SizedBox(height: 9),
+
+                          buildCategoryDropdown(),
+
+                          const SizedBox(height: 9),
+
+                          buildTextField(
+                            label: 'Price',
+                            hint: 'Enter furniture price',
+                            controller: priceController,
+                            keyboardType: TextInputType.number,
+                          ),
+
+                          const SizedBox(height: 9),
+
+                          buildTextField(
+                            label: 'Description',
+                            hint: 'Describe the furniture...',
+                            controller: descriptionController,
+                            maxLines: 2,
+                          ),
+
+                          const SizedBox(height: 9),
+
+                          buildDropdown(
+                            label: 'Material',
+                            hint: 'Select Material',
+                            value: selectedMaterial,
+                            items: materialOptions,
+                            onChanged: (value) {
+                              setState(() => selectedMaterial = value);
+                            },
+                          ),
+
+                          const SizedBox(height: 9),
+
+                          buildDropdown(
+                            label: 'Finishing',
+                            hint: 'Select Finishing',
+                            value: selectedFinishing,
+                            items: finishingOptions,
+                            onChanged: (value) {
+                              setState(() => selectedFinishing = value);
+                            },
+                          ),
+
+                          const SizedBox(height: 9),
+
+                          Row(
+                            children: [
+                              buildDimensionField(
+                                label: 'Width (cm)',
+                                controller: widthController,
+                              ),
+                              const SizedBox(width: 7),
+                              buildDimensionField(
+                                label: 'Height (cm)',
+                                controller: heightController,
+                              ),
+                              const SizedBox(width: 7),
+                              buildDimensionField(
+                                label: 'Length (cm)',
+                                controller: lengthController,
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 9),
+
+                          buildTextField(
+                            label: 'Color',
+                            hint: 'Enter Color',
+                            controller: colorController,
+                          ),
+
+                          const SizedBox(height: 10),
+                        ],
                       ),
+                    ),
+                  ),
+
+                  // BUTTON TETAP DI BAWAH LAYAR
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                    decoration: const BoxDecoration(
+                      color: AppColors.background,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: ElevatedButton(
+                        onPressed: isSaving ? null : addFurniture,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                        ),
+                        child: isSaving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  color: AppColors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                'Add Furniture',
+                                style: AppTextStyles.body.copyWith(
+                                  color: AppColors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
+
 }
