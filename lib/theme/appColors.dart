@@ -15,5 +15,5 @@ class AppColors {
   static const Color black = Color(0xFF000000);
 
   // Supporting Colors
-  static const Color gray = Color(0xFFDCDCDC);
+  static const Color gray = Color(0xFFBDBDBD);
 }
