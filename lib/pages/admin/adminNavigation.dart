@@ -1,10 +1,8 @@
-
 import 'package:flutter/material.dart';
 import '../../theme/appColors.dart';
-
 import 'adminHome.dart';
-import 'adminOrder.dart';
-import 'adminProduct.dart';
+import 'adminOrder.dart' as admin_order;
+import 'adminProduct.dart' as admin_product;
 import 'adminProfile.dart';
 
 class AdminNavigation extends StatefulWidget {
@@ -17,10 +15,10 @@ class AdminNavigation extends StatefulWidget {
 class _AdminNavigationState extends State<AdminNavigation> {
   int currentIndex = 0;
 
-  final List<Widget> pages = const [
+  final List<Widget> pages = [
     AdminHome(),
-    AdminOrder(),
-    AdminProduct(),
+    admin_order.AdminOrder(),
+    admin_product.AdminProduct(),
     AdminProfile(),
   ];
 
