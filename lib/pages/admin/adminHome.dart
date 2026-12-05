@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 import '../../service/api.dart';
@@ -17,11 +18,13 @@ class _AdminHomeState extends State<AdminHome> {
   List<Map<String, dynamic>> orders = [];
   bool isLoading = true;
   String? errorMessage;
+  String? profileImage;
 
   @override
   void initState() {
     super.initState();
     loadOrders();
+    loadProfile();
   }
 
   Future<void> loadOrders() async {
@@ -48,6 +51,20 @@ class _AdminHomeState extends State<AdminHome> {
     }
   }
 
+  Future<void> loadProfile() async {
+    try {
+      final response = await ApiService.get('/profile');
+
+      if (!mounted) return;
+
+      setState(() {
+        profileImage = response['data']['profileImage']?.toString();
+      });
+    } catch (e) {
+      // Foto profil tidak tersedia.
+    }
+  }
+
   int countOrders(String status) {
     return orders.where((order) {
       return order['status'] == status;
@@ -71,6 +88,7 @@ class _AdminHomeState extends State<AdminHome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // HEADER
                 Row(
                   children: [
                     Text(
@@ -81,14 +99,35 @@ class _AdminHomeState extends State<AdminHome> {
                       ),
                     ),
                     const Spacer(),
-                    const CircleAvatar(
-                      radius: 19,
-                      backgroundColor: Color(0xFFF0E8E3),
-                      child: Icon(
-                        Icons.person,
-                        color: AppColors.primary,
-                        size: 23,
-                      ),
+                    ClipOval(
+                      child: profileImage != null &&
+                              profileImage!.isNotEmpty
+                          ? Image.network(
+                              profileImage!,
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return const CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: Color(0xFFF0E8E3),
+                                  child: Icon(
+                                    Icons.person,
+                                    color: AppColors.primary,
+                                    size: 23,
+                                  ),
+                                );
+                              },
+                            )
+                          : const CircleAvatar(
+                              radius: 20,
+                              backgroundColor: Color(0xFFF0E8E3),
+                              child: Icon(
+                                Icons.person,
+                                color: AppColors.primary,
+                                size: 23,
+                              ),
+                            ),
                     ),
                   ],
                 ),
