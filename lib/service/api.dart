@@ -106,6 +106,38 @@ class ApiService {
     return await getAuthenticated(endpoint);
   }
 
+  // Mengirim request PUT dengan token autentikasi
+  static Future<Map<String, dynamic>> putAuth(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final response = await http.put(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
+  }
+
   // Mengirim request PUT multipart untuk upload file
   static Future<Map<String, dynamic>> putMultipart(
     String endpoint,
