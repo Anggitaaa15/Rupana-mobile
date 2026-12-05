@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:http_parser/http_parser.dart';
 
 class ApiService {
   // Alamat backend Rupana
@@ -115,11 +116,33 @@ class ApiService {
     request.fields['description'] = description;
 
     if (image != null) {
+      final extension = image.name.split('.').last.toLowerCase();
+
+      MediaType contentType;
+
+      switch (extension) {
+        case 'jpg':
+        case 'jpeg':
+          contentType = MediaType('image', 'jpeg');
+          break;
+        case 'png':
+          contentType = MediaType('image', 'png');
+          break;
+        case 'webp':
+          contentType = MediaType('image', 'webp');
+          break;
+        default:
+          throw Exception(
+            'Format gambar harus JPEG, PNG, atau WebP',
+          );
+      }
+
       request.files.add(
         http.MultipartFile.fromBytes(
           'image',
           await image.readAsBytes(),
           filename: image.name,
+          contentType: contentType,
         ),
       );
     }
