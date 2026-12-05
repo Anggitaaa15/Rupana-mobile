@@ -1,9 +1,7 @@
-
 import 'package:flutter/material.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 import '../../service/api.dart';
-
 import '../../widgets/customer/order_detail/orderProgressItem.dart';
 import '../../widgets/customer/order_detail/detailSection.dart';
 import '../../widgets/customer/order_detail/detailInfoRow.dart';
@@ -18,6 +16,7 @@ class CustomerOrderDetail extends StatefulWidget {
 
 class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
   bool isLoading = true;
+  bool isConfirming = false;
   String? errorMessage;
 
   Map<String, dynamic>? order;
@@ -73,6 +72,49 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
         errorMessage = e.toString();
         isLoading = false;
       });
+    }
+  }
+
+  Future<void> confirmOrderReceived() async {
+    final orderId = int.tryParse(order!['id'].toString());
+
+    if (orderId == null) return;
+
+    setState(() {
+      isConfirming = true;
+    });
+
+    try {
+      await ApiService.post(
+        '/orders/$orderId/confirm-received',
+        {},
+      );
+
+      if (!mounted) return;
+
+      await loadOrderDetail(orderId);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Order successfully completed!'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isConfirming = false;
+        });
+      }
     }
   }
 
@@ -425,6 +467,42 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
             title: 'Order Progress',
             child: _buildOrderProgress(),
           ),
+
+          if (status == 'READY_TO_SHIP') ...[
+            const SizedBox(height: 16),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: isConfirming ? null : confirmOrderReceived,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: isConfirming
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Confirm Order Received',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 16),
 
           const SizedBox(height: 16),
 
