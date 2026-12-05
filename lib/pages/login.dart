@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../theme/appColors.dart';
 import '../theme/appTextStyles.dart';
@@ -35,13 +36,14 @@ class _LoginState extends State<Login> {
       isLoading = true;
     });
 
-        try {
+    try {
       final response = await ApiService.login(email, password);
 
       if (!mounted) return;
 
       final role = response['data']['user']['role'];
 
+      // Mengarahkan berdasarkan role
       if (role == 'ADMIN') {
         Navigator.pushNamedAndRemoveUntil(
           context,
@@ -61,7 +63,6 @@ class _LoginState extends State<Login> {
           ),
         );
       }
-
     } catch (e) {
       if (!mounted) return;
 
@@ -116,9 +117,7 @@ class _LoginState extends State<Login> {
                         fit: BoxFit.contain,
                       ),
                     ),
-
                     const SizedBox(height: 24),
-
                     Text(
                       'Welcome Back',
                       textAlign: TextAlign.left,
@@ -127,9 +126,7 @@ class _LoginState extends State<Login> {
                         fontSize: 24,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     Text(
                       'Sign in to create a space that feels like you.',
                       textAlign: TextAlign.left,
@@ -178,14 +175,11 @@ class _LoginState extends State<Login> {
                             fontSize: 13,
                           ),
                         ),
-
                         const SizedBox(height: 6),
-
                         CustomTextField(
                           hintText: 'Enter your email',
                           controller: emailController,
                         ),
-
                         const SizedBox(height: 12),
 
                         // PASSWORD
@@ -195,15 +189,12 @@ class _LoginState extends State<Login> {
                             fontSize: 13,
                           ),
                         ),
-
                         const SizedBox(height: 6),
-
                         CustomTextField(
                           hintText: 'Enter your password',
                           controller: passwordController,
                           isPassword: true,
                         ),
-
                         const SizedBox(height: 24),
 
                         // LOGIN BUTTON
@@ -229,7 +220,6 @@ class _LoginState extends State<Login> {
                                   ),
                           ),
                         ),
-
                         const SizedBox(height: 14),
 
                         // REGISTER LINK
@@ -242,7 +232,6 @@ class _LoginState extends State<Login> {
                                 fontSize: 12,
                               ),
                             ),
-
                             GestureDetector(
                               onTap: () {
                                 Navigator.pushNamed(
