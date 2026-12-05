@@ -50,8 +50,10 @@ class _AdminProfileState extends State<AdminProfile> {
       if (!mounted) return;
 
       setState(() {
-        usernameController.text = data['username']?.toString() ?? '';
-        emailController.text = data['email']?.toString() ?? '';
+        usernameController.text =
+            data['username']?.toString() ?? '';
+        emailController.text =
+            data['email']?.toString() ?? '';
         profileImage = data['profileImage']?.toString();
         isLoading = false;
       });
@@ -77,7 +79,7 @@ class _AdminProfileState extends State<AdminProfile> {
     });
 
     try {
-      await ApiService.put('/profile', {
+      await ApiService.putAuth('/profile', {
         'username': usernameController.text.trim(),
         'email': emailController.text.trim(),
       });
@@ -124,7 +126,9 @@ class _AdminProfileState extends State<AdminProfile> {
 
       final response = await ApiService.putMultipart(
         '/profile/image',
-        image,
+        {},
+        imageBytes: await image.readAsBytes(),
+        fileName: image.name,
       );
 
       if (!mounted) return;
@@ -208,7 +212,8 @@ class _AdminProfileState extends State<AdminProfile> {
                   uploadProfileImage();
                 },
               ),
-              if (profileImage != null && profileImage!.isNotEmpty)
+              if (profileImage != null &&
+                  profileImage!.isNotEmpty)
                 ListTile(
                   leading: const Icon(
                     Icons.delete,
