@@ -99,7 +99,71 @@ class ApiService {
     );
   }
 
-  
+  // Mengirim request PUT multipart untuk upload file
+  static Future<Map<String, dynamic>> putMultipart(
+    String endpoint,
+    Map<String, String> fields, {
+    required List<int> imageBytes,
+    required String fileName,
+  }) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final extension = fileName.split('.').last.toLowerCase();
+
+    late final MediaType contentType;
+
+    switch (extension) {
+      case 'jpg':
+      case 'jpeg':
+        contentType = MediaType('image', 'jpeg');
+        break;
+      case 'png':
+        contentType = MediaType('image', 'png');
+        break;
+      case 'webp':
+        contentType = MediaType('image', 'webp');
+        break;
+      default:
+        throw Exception(
+          'Format gambar harus JPEG, PNG, atau WebP',
+        );
+    }
+
+    final request = http.MultipartRequest(
+      'PUT',
+      Uri.parse('$baseUrl$endpoint'),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+    request.fields.addAll(fields);
+
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'image',
+        imageBytes,
+        filename: fileName,
+        contentType: contentType,
+      ),
+    );
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Gagal mengunggah gambar',
+    );
+  }
 
   // Mengambil daftar pesanan Craftsman
   static Future<Map<String, dynamic>> getCraftsmanOrders() async {
