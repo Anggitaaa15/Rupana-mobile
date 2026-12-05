@@ -48,14 +48,20 @@ class _CustomfurnitureState extends State<Customfurniture> {
     'Plywood',
     'MDF',
     'Particle Board',
+    'Stainless Steel',
+    'Fabric',
+    'Leather',
   ];
 
   final List<String> finishings = [
-    'Natural Matte',
-    'Glossy',
-    'Melamine',
+    'Natural Wood',
     'Duco',
     'HPL',
+    'Melamine',
+    'Veneer',
+    'Powder Coating',
+    'Glossy',
+    'Matte',
   ];
 
   @override
