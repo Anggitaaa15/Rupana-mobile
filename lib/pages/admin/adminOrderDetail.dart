@@ -18,6 +18,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
   Map<String, dynamic>? order;
   Map<String, dynamic>? customer;
   List<dynamic> details = [];
+  List<dynamic> payments = [];
 
   bool isLoading = true;
   bool isSubmitting = false;
@@ -54,36 +55,24 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     });
 
     try {
-      // Mengambil informasi pelanggan dari daftar pesanan.
-      final orderResponse = await ApiService.get('/orders');
+      final response = await ApiService.get('/orders/$orderId');
 
-      final orderList = orderResponse['data'] as List;
-
-      final customerOrder = orderList.firstWhere(
-        (item) => item['id'].toString() == orderId.toString(),
-        orElse: () => null,
-      );
-
-      // Mengambil detail furniture.
-      final detailResponse =
-          await ApiService.get('/orders/$orderId');
-
-      final data = detailResponse['data'];
+      final data = response['data'];
 
       setState(() {
         order = Map<String, dynamic>.from(data['orders']);
 
-        customer = customerOrder == null
+        customer = data['customer'] == null
             ? null
-            : Map<String, dynamic>.from(customerOrder);
+            : Map<String, dynamic>.from(data['customer']);
 
-        final detailData = data['details'];
+        details = data['details'] is List
+            ? data['details']
+            : [];
 
-        if (detailData is List) {
-          details = detailData;
-        } else if (detailData is Map) {
-          details = [detailData];
-        }
+        payments = data['payments'] is List
+            ? data['payments']
+            : [];
 
         isLoading = false;
       });
@@ -368,6 +357,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     String? Function(String?)? validator,
   }) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: AppTextStyles.body),
@@ -449,8 +439,10 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
   }
 
   Widget _buildCustomerInformation() {
-    final customerName = customer?['customerName'];
-    final profileImage = customer?['customerProfileImage'];
+    final customerName = customer?['username'];
+    final profileImage = customer?['profileImage'];
+    final phone = customer?['phone'];
+    final address = customer?['address'] ?? order?['shippingAddress'];
     final status = order?['status']?.toString();
 
     return Column(
@@ -466,7 +458,8 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
                     radius: 19,
                     backgroundColor: const Color(0xFFE8F2F5),
                     backgroundImage:
-                        profileImage != null && profileImage.toString().isNotEmpty
+                        profileImage != null &&
+                                profileImage.toString().isNotEmpty
                             ? NetworkImage(profileImage.toString())
                             : null,
                     child: profileImage == null ||
@@ -531,6 +524,23 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
               ),
               const SizedBox(height: 9),
               Row(
+                children: [
+                  const Icon(
+                    Icons.phone_outlined,
+                    size: 15,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      value(phone),
+                      style: AppTextStyles.body.copyWith(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
@@ -552,7 +562,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          value(order?['shippingAddress']),
+                          value(address),
                           style: AppTextStyles.hint.copyWith(fontSize: 11),
                         ),
                       ],
@@ -595,7 +605,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      value(customer?['categoryName']),
+                      value(detail['categoryName']),
                       style: AppTextStyles.hint.copyWith(fontSize: 10),
                     ),
                     const SizedBox(height: 3),
@@ -686,12 +696,25 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
         _infoCard(
           child: Column(
             children: [
-              _infoRow('Payment Type', 'Not available'),
               _infoRow(
                 'Total Price',
                 formatPrice(order?['totalPrice']),
               ),
-              _infoRow('Payment Status', 'Not available'),
+              if (payments.isEmpty) ...[
+                _infoRow('Payment Type', 'Not available'),
+                _infoRow('Payment Status', 'Not available'),
+              ] else
+                ...payments.map((item) {
+                  final payment = Map<String, dynamic>.from(item);
+
+                  return Column(
+                    children: [
+                      _infoRow('Payment Type', payment['paymentType']),
+                      _infoRow('Amount', formatPrice(payment['amount'])),
+                      _infoRow('Payment Status', payment['status']),
+                    ],
+                  );
+                }),
             ],
           ),
         ),
