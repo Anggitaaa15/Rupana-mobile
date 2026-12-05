@@ -36,6 +36,57 @@ class ApiService {
     }
   }
 
+
+  // Mengirim request GET dengan token autentikasi
+  static Future<Map<String, dynamic>> getAuthenticated(
+    String endpoint,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
+  // Mengambil daftar pesanan Craftsman
+  static Future<Map<String, dynamic>> getCraftsmanOrders() async {
+    return await getAuthenticated('/orders');
+  }
+
+  // Mengambil detail pesanan
+  static Future<Map<String, dynamic>> getOrderDetail(
+    int orderId,
+  ) async {
+    return await getAuthenticated('/orders/$orderId');
+  }
+
+  // Mengambil riwayat progres pesanan
+  static Future<Map<String, dynamic>> getOrderProgress(
+    int orderId,
+  ) async {
+    return await getAuthenticated('/order-progress/$orderId');
+  }
+
   // Register
   static Future<Map<String, dynamic>> register(
     String username,
