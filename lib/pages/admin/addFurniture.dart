@@ -9,7 +9,12 @@ import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 
 class AddFurniturePage extends StatefulWidget {
-  const AddFurniturePage({super.key});
+  final Map<String, dynamic>? product;
+
+  const AddFurniturePage({
+    super.key,
+    this.product,
+  });
 
   @override
   State<AddFurniturePage> createState() => _AddFurniturePageState();
@@ -58,9 +63,31 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
   bool isLoading = false;
   bool isSaving = false;
 
+  bool get isEditing => widget.product != null;
+
   @override
   void initState() {
     super.initState();
+
+    final product = widget.product;
+
+    if (product != null) {
+      nameController.text = product['name']?.toString() ?? '';
+      priceController.text = product['basePrice']?.toString() ?? '';
+      descriptionController.text =
+          product['description']?.toString() ?? '';
+
+      widthController.text = product['width']?.toString() ?? '0';
+      heightController.text = product['height']?.toString() ?? '0';
+      lengthController.text = product['length']?.toString() ?? '0';
+
+      colorController.text = product['color']?.toString() ?? '';
+
+      selectedCategory = product['categoryId']?.toString();
+      selectedMaterial = product['defaultMaterial']?.toString();
+      selectedFinishing = product['finishing']?.toString();
+    }
+
     fetchCategories();
   }
 
@@ -284,31 +311,50 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
                   fit: BoxFit.cover,
                 ),
               )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.add_photo_alternate,
-                    color: AppColors.primary,
-                    size: 60,
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Upload Furniture Image',
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+            : isEditing && widget.product?['imageUrl'] != null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: Image.network(
+                      widget.product!['imageUrl'],
+                      width: double.infinity,
+                      height: 270,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) {
+                        return const Center(
+                          child: Icon(
+                            Icons.chair_outlined,
+                            size: 60,
+                            color: AppColors.primary,
+                          ),
+                        );
+                      },
                     ),
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.add_photo_alternate,
+                        color: AppColors.primary,
+                        size: 60,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Upload Furniture Image',
+                        style: AppTextStyles.body.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Choose image',
+                        style: AppTextStyles.hint.copyWith(
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Choose image',
-                    style: AppTextStyles.hint.copyWith(
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ),
       ),
     );
   }
@@ -356,7 +402,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
   }
 
   Future<void> addFurniture() async {
-    if (selectedImage == null ||
+    if ((!isEditing && selectedImage == null) ||
         nameController.text.trim().isEmpty ||
         priceController.text.trim().isEmpty ||
         descriptionController.text.trim().isEmpty ||
@@ -398,19 +444,30 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
         'color': colorController.text.trim(),
       };
 
-      final response = await ApiService.postMultipart(
-        '/furniture',
-        fields,
-        selectedImage!,
-        selectedImageName ?? 'furniture.jpg',
-      );
+      final response = isEditing
+          ? await ApiService.putMultipart(
+              '/furniture/${widget.product!['id']}',
+              fields,
+              imageBytes: selectedImage,
+              fileName: selectedImageName,
+            )
+          : await ApiService.postMultipart(
+              '/furniture',
+              fields,
+              selectedImage!,
+              selectedImageName ?? 'furniture.jpg',
+            );
 
       if (!mounted) return;
 
       if (response['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Furniture successfully added'),
+          SnackBar(
+            content: Text(
+              isEditing
+                  ? 'Furniture successfully updated'
+                  : 'Furniture successfully added',
+            ),
           ),
         );
 
@@ -419,7 +476,10 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              response['message'] ?? 'Failed to add furniture',
+              response['message'] ??
+                  (isEditing
+                      ? 'Failed to update furniture'
+                      : 'Failed to add furniture'),
             ),
           ),
         );
@@ -469,7 +529,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
                         Expanded(
                           child: Center(
                             child: Text(
-                              'Add Furniture',
+                              isEditing ? 'Edit Furniture' : 'Add Furniture',
                               style: AppTextStyles.subHeading.copyWith(
                                 fontSize: 17,
                                 color: AppColors.black,
@@ -614,7 +674,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
                                 ),
                               )
                             : Text(
-                                'Add Furniture',
+                                isEditing ? 'Save Changes' : 'Add Furniture',
                                 style: AppTextStyles.body.copyWith(
                                   color: AppColors.white,
                                   fontSize: 13,
@@ -629,5 +689,4 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
       ),
     );
   }
-
 }
