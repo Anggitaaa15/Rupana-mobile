@@ -143,6 +143,69 @@ class ApiService {
     }
   }
 
+  // Mengubah furniture beserta foto (foto bersifat opsional)
+  static Future<Map<String, dynamic>> putMultipart(
+    String endpoint,
+    Map<String, String> fields, {
+    Uint8List? imageBytes,
+    String? fileName,
+  }) async {
+    final token = await getToken();
+
+    final request = http.MultipartRequest(
+      'PUT',
+      Uri.parse('$baseUrl$endpoint'),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+    request.fields.addAll(fields);
+
+    // Foto hanya dikirim jika admin memilih foto baru
+    if (imageBytes != null && fileName != null) {
+      final extension = fileName.split('.').last.toLowerCase();
+
+      final MediaType contentType;
+
+      switch (extension) {
+        case 'jpg':
+        case 'jpeg':
+          contentType = MediaType('image', 'jpeg');
+          break;
+        case 'png':
+          contentType = MediaType('image', 'png');
+          break;
+        case 'webp':
+          contentType = MediaType('image', 'webp');
+          break;
+        default:
+          throw Exception('Format gambar tidak didukung');
+      }
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          imageBytes,
+          filename: fileName,
+          contentType: contentType,
+        ),
+      );
+    }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
   // Register
   static Future<Map<String, dynamic>> register(
     String username,
