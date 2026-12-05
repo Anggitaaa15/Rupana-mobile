@@ -5,6 +5,7 @@ import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 import '../../service/api.dart';
 import '../../widgets/admin/adminOrderCard.dart';
+import '../../widgets/customTextField.dart';
 
 class AdminOrder extends StatefulWidget {
   const AdminOrder({super.key});
@@ -22,6 +23,9 @@ class _AdminOrderState extends State<AdminOrder> {
   String selectedTab = 'All';
   String selectedType = 'All';
   String searchQuery = '';
+
+  final TextEditingController searchController =
+      TextEditingController();
 
   final List<String> tabs = [
     'All',
@@ -41,6 +45,12 @@ class _AdminOrderState extends State<AdminOrder> {
   void initState() {
     super.initState();
     loadOrders();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   Future<void> loadOrders() async {
@@ -246,39 +256,30 @@ class _AdminOrderState extends State<AdminOrder> {
 
             // SEARCH BAR
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: TextField(
-                onChanged: (value) {
-                  setState(() {
-                    searchQuery = value;
-                  });
-                },
-                decoration: InputDecoration(
-                  hintText: 'Search orders...',
-                  hintStyle: AppTextStyles.hint.copyWith(
-                    fontSize: 13,
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: AppColors.primary,
-                  ),
-                  filled: true,
-                  fillColor: AppColors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 13,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppColors.gray),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppColors.gray),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: AppColors.primary,
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
+              child: Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: TextField(
+                  controller: searchController,
+                  onChanged: (value) {
+                    setState(() => searchQuery = value);
+                  },
+                  style: AppTextStyles.body.copyWith(fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Search orders...',
+                    hintStyle: AppTextStyles.hint.copyWith(fontSize: 12),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      size: 20,
+                      color: AppColors.black,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 11,
                     ),
                   ),
                 ),
