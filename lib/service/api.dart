@@ -88,6 +88,8 @@ class ApiService {
   }
 
     // Memperbarui progress pesanan Craftsman
+  
+  // Memperbarui progress pesanan Craftsman
   static Future<Map<String, dynamic>> updateOrderProgress(
     int orderId,
     String status,
@@ -100,9 +102,11 @@ class ApiService {
       throw Exception('Token login tidak ditemukan');
     }
 
+    final url = '$baseUrl/order-progress/$orderId';
+
     final request = http.MultipartRequest(
       'POST',
-      Uri.parse('$baseUrl/order-progress/$orderId'),
+      Uri.parse(url),
     );
 
     request.headers['Authorization'] = 'Bearer $token';
@@ -120,20 +124,49 @@ class ApiService {
       );
     }
 
+    print('========== UPDATE ORDER PROGRESS ==========');
+    print('URL: $url');
+    print('Order ID: $orderId');
+    print('Status: $status');
+    print('Description: $description');
+    print('Image: ${image?.name ?? "Tidak ada gambar"}');
+
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
 
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    print('HTTP STATUS: ${response.statusCode}');
+    print('RESPONSE BODY:');
+    print(response.body);
+    print('===========================================');
+
+    dynamic decodedResponse;
+
+    try {
+      decodedResponse = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception(
+        'Backend tidak mengembalikan JSON. '
+        'HTTP Status: ${response.statusCode}. '
+        'Response: ${response.body.substring(
+          0,
+          response.body.length > 500 ? 500 : response.body.length,
+        )}',
+      );
+    }
+
+    if (decodedResponse is! Map<String, dynamic>) {
+      throw Exception('Format respons backend tidak valid.');
+    }
 
     if (response.statusCode >= 200 &&
         response.statusCode < 300) {
-      return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Gagal memperbarui progress',
-      );
+      return decodedResponse;
     }
+
+    throw Exception(
+      decodedResponse['message'] ??
+          'Gagal memperbarui progress',
+    );
   }
 
   // Register
