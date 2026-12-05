@@ -307,16 +307,35 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                         : const SizedBox.expand(),
                   ),
                 ),
+
                 const SizedBox(width: 14),
+                
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        order['furnitureName'] ?? 'Furniture',
-                        style: AppTextStyles.subHeading.copyWith(
-                          fontSize: 16,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              order['furnitureName'] ?? 'Furniture',
+                              style: AppTextStyles.subHeading.copyWith(
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'x${order['quantity'] ?? 0}',
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 5),
                       Text(
@@ -341,23 +360,6 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                               style: AppTextStyles.body.copyWith(
                                 fontSize: 12,
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.inventory_2_outlined,
-                            size: 15,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Quantity: ${order['quantity'] ?? 0}',
-                            style: AppTextStyles.body.copyWith(
-                              fontSize: 12,
                             ),
                           ),
                         ],
