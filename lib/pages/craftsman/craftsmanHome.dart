@@ -272,6 +272,11 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
   }
 
   Widget _buildOrderCard(dynamic order) {
+    final String? imageUrl =
+        (order['productImageUrl'] as String?)?.isNotEmpty == true
+            ? order['productImageUrl']
+            : order['referenceImageUrl'];
+
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.all(16),
@@ -291,17 +296,21 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 55,
-            height: 60,
-            decoration: BoxDecoration(
+          ClipRRect(
+            borderRadius: BorderRadius.circular(13),
+            child: Container(
+              width: 55,
+              height: 60,
               color: AppColors.accent,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Icon(
-              Icons.chair_alt_outlined,
-              color: AppColors.primary,
-              size: 29,
+              child: imageUrl != null && imageUrl.isNotEmpty
+                  ? Image.network(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const SizedBox.expand();
+                      },
+                    )
+                  : const SizedBox.expand(),
             ),
           ),
           const SizedBox(width: 14),
