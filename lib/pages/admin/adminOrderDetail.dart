@@ -266,18 +266,25 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
           title: Text('Reject Order', style: AppTextStyles.subHeading),
           content: Form(
             key: formKey,
-            child: _dialogField(
-              controller: notesController,
-              label: 'Rejection Reason',
-              hint: 'Enter rejection reason',
-              maxLines: 3,
-              validator: (text) {
-                if (text == null || text.trim().isEmpty) {
-                  return 'Alasan penolakan wajib diisi';
-                }
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _dialogField(
+                    controller: notesController,
+                    label: 'Rejection Reason',
+                    hint: 'Enter rejection reason',
+                    maxLines: 3,
+                    validator: (text) {
+                      if (text == null || text.trim().isEmpty) {
+                        return 'Alasan penolakan wajib diisi';
+                      }
 
-                return null;
-              },
+                      return null;
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -293,7 +300,10 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
 
-                Navigator.pop(dialogContext, notesController.text.trim());
+                Navigator.pop(
+                  dialogContext,
+                  notesController.text.trim(),
+                );
               },
               child: const Text('Reject'),
             ),
@@ -302,14 +312,17 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
       },
     );
 
-    notesController.dispose();
-
-    if (reason == null) return;
+    if (reason == null) {
+      notesController.dispose();
+      return;
+    }
 
     await updateOrder({
       'status': 'REJECTED',
       'adminNotes': reason,
     });
+
+    notesController.dispose();
   }
 
   Future<void> updateOrder(Map<String, dynamic> body) async {
