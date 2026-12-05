@@ -1,15 +1,18 @@
+
 import 'package:flutter/material.dart';
 
 class CustomTextField extends StatefulWidget {
   final String hintText;
   final bool isPassword;
   final TextEditingController controller;
+  final ValueChanged<String>? onChanged;
 
   const CustomTextField({
     super.key,
     required this.hintText,
     required this.controller,
     this.isPassword = false,
+    this.onChanged,
   });
 
   @override
@@ -24,6 +27,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
     return TextField(
       controller: widget.controller,
       obscureText: widget.isPassword && isObscure,
+      onChanged: widget.onChanged,
       decoration: InputDecoration(
         hintText: widget.hintText,
         suffixIcon: widget.isPassword
