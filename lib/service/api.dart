@@ -99,6 +99,13 @@ class ApiService {
     );
   }
 
+  // Mengirim request GET dengan token autentikasi
+  static Future<Map<String, dynamic>> get(
+    String endpoint,
+  ) async {
+    return await getAuthenticated(endpoint);
+  }
+
   // Mengirim request PUT multipart untuk upload file
   static Future<Map<String, dynamic>> putMultipart(
     String endpoint,
