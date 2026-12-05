@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rupana_mobile/pages/craftsman/craftsmanNavigation.dart';
 import 'theme/appTheme.dart';
 import 'pages/splashScreen.dart';
 import 'pages/login.dart';
@@ -25,6 +26,9 @@ class MyApp extends StatelessWidget {
         '/': (context) => Splashscreen(),
         '/login': (context) => Login(),
         '/register': (context) => Register(),
+
+        // Craftsman
+        '/craftsman-home': (context) => CraftsmanNavigation(),
       },
     );
   }
