@@ -1,15 +1,18 @@
+
 import 'package:flutter/material.dart';
 
 class AdminProductCategoryChip extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const AdminProductCategoryChip({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.onLongPress,
   });
 
   static const Color burgundy = Color(0xFF5B0F1F);
@@ -19,6 +22,7 @@ class AdminProductCategoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         height: 34,
         margin: const EdgeInsets.only(right: 6),
