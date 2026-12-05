@@ -213,6 +213,35 @@ class ApiService {
     }
   }
 
+  // Mengubah data dengan autentikasi
+  static Future<Map<String, dynamic>> putAuth(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final token = await getToken();
+
+    final response = await http.put(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
   // Menghapus data dengan autentikasi
   static Future<Map<String, dynamic>> delete(String endpoint) async {
     final token = await getToken();
