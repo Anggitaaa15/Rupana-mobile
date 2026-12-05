@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rupana_mobile/pages/admin/adminHome.dart';
 import 'package:rupana_mobile/pages/admin/adminNavigation.dart';
-import 'package:rupana_mobile/pages/admin/adminOrder.dart';
 import 'package:rupana_mobile/pages/admin/adminOrderDetail.dart';
 import 'theme/appTheme.dart';
 import 'pages/splashScreen.dart';
