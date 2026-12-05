@@ -5,6 +5,7 @@ import '../../theme/appTextStyles.dart';
 import '../../widgets/admin/adminProductCard.dart';
 import '../../widgets/admin/adminProductCategoryChip.dart';
 import 'addFurniture.dart' hide ApiService;
+import 'adminProductDetail.dart';
 
 class AdminProduct extends StatefulWidget {
   const AdminProduct({super.key});
@@ -417,6 +418,7 @@ class _AdminProductState extends State<AdminProduct> {
     }
   }
 
+  // ADD FURNITURE
   Future<void> openAddFurniture() async {
     final result = await Navigator.push(
       context,
@@ -430,14 +432,15 @@ class _AdminProductState extends State<AdminProduct> {
     }
   }
 
-  Future<void> openEditFurniture(
+  // OPEN PRODUCT DETAIL
+  Future<void> openProductDetail(
     Map<String, dynamic> product,
   ) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => AddFurniturePage(
-          product: product,
+        builder: (_) => AdminProductDetail(
+          furniture: product,
         ),
       ),
     );
@@ -609,8 +612,7 @@ class _AdminProductState extends State<AdminProduct> {
 
                               return AdminProductCard(
                                 product: product,
-                                onEdit: () => openEditFurniture(product),
-                                onDelete: () => deleteProduct(product),
+                                onTap: () => openProductDetail(product),
                               );
                             },
                           ),
@@ -620,60 +622,5 @@ class _AdminProductState extends State<AdminProduct> {
         ),
       ),
     );
-  }
-
-  // DELETE FURNITURE
-  Future<void> deleteProduct(
-    Map<String, dynamic> product,
-  ) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(
-            'Delete Furniture',
-            style: AppTextStyles.subHeading,
-          ),
-          content: Text(
-            'Are you sure you want to delete ${product['name']}?',
-            style: AppTextStyles.body,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirm != true) return;
-
-    try {
-      await ApiService.delete('/furniture/${product['id']}');
-      await loadData();
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Furniture berhasil dihapus'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
-    }
   }
 }
