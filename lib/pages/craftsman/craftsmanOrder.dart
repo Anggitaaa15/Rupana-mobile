@@ -210,6 +210,11 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
   }
 
   Widget _buildOrderCard(dynamic order) {
+    final String? imageUrl =
+        (order['productImageUrl'] as String?)?.isNotEmpty == true
+            ? order['productImageUrl']
+            : order['referenceImageUrl'];
+
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
       decoration: BoxDecoration(
@@ -285,17 +290,21 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 68,
-                  height: 72,
-                  decoration: BoxDecoration(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Container(
+                    width: 68,
+                    height: 72,
                     color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: const Icon(
-                    Icons.chair_alt_outlined,
-                    size: 36,
-                    color: AppColors.primary,
+                    child: imageUrl != null && imageUrl.isNotEmpty
+                        ? Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const SizedBox.expand();
+                            },
+                          )
+                        : const SizedBox.expand(),
                   ),
                 ),
                 const SizedBox(width: 14),
