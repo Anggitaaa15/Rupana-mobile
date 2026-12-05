@@ -18,13 +18,11 @@ class _AdminHomeState extends State<AdminHome> {
   List<Map<String, dynamic>> orders = [];
   bool isLoading = true;
   String? errorMessage;
-  String? profileImage;
 
   @override
   void initState() {
     super.initState();
     loadOrders();
-    loadProfile();
   }
 
   Future<void> loadOrders() async {
@@ -51,20 +49,6 @@ class _AdminHomeState extends State<AdminHome> {
     }
   }
 
-  Future<void> loadProfile() async {
-    try {
-      final response = await ApiService.get('/profile');
-
-      if (!mounted) return;
-
-      setState(() {
-        profileImage = response['data']['profileImage']?.toString();
-      });
-    } catch (e) {
-      // Foto profil tidak tersedia.
-    }
-  }
-
   int countOrders(String status) {
     return orders.where((order) {
       return order['status'] == status;
@@ -79,6 +63,30 @@ class _AdminHomeState extends State<AdminHome> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.white,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 65,
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            Image.asset(
+              'assets/rupana_logo_merah.png',
+              height: 38,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Rupana',
+              style: AppTextStyles.logo.copyWith(
+                color: AppColors.primary,
+                fontSize: 25,
+              ),
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: loadOrders,
@@ -88,52 +96,6 @@ class _AdminHomeState extends State<AdminHome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // HEADER
-                Row(
-                  children: [
-                    Text(
-                      'Rupana',
-                      style: AppTextStyles.logo.copyWith(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const Spacer(),
-                    ClipOval(
-                      child: profileImage != null &&
-                              profileImage!.isNotEmpty
-                          ? Image.network(
-                              profileImage!,
-                              width: 40,
-                              height: 40,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return const CircleAvatar(
-                                  radius: 20,
-                                  backgroundColor: Color(0xFFF0E8E3),
-                                  child: Icon(
-                                    Icons.person,
-                                    color: AppColors.primary,
-                                    size: 23,
-                                  ),
-                                );
-                              },
-                            )
-                          : const CircleAvatar(
-                              radius: 20,
-                              backgroundColor: Color(0xFFF0E8E3),
-                              child: Icon(
-                                Icons.person,
-                                color: AppColors.primary,
-                                size: 23,
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 24),
-
                 Row(
                   children: [
                     Text(
