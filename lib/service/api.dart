@@ -1,7 +1,7 @@
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ApiService {
   // Alamat backend Rupana
@@ -85,6 +85,55 @@ class ApiService {
     int orderId,
   ) async {
     return await getAuthenticated('/order-progress/$orderId');
+  }
+
+    // Memperbarui progress pesanan Craftsman
+  static Future<Map<String, dynamic>> updateOrderProgress(
+    int orderId,
+    String status,
+    String description, {
+    XFile? image,
+  }) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/order-progress/$orderId'),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+
+    request.fields['status'] = status;
+    request.fields['description'] = description;
+
+    if (image != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          await image.readAsBytes(),
+          filename: image.name,
+        ),
+      );
+    }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Gagal memperbarui progress',
+      );
+    }
   }
 
   // Register
