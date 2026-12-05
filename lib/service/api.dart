@@ -69,6 +69,38 @@ class ApiService {
     );
   }
 
+  // Mengirim request DELETE dengan token autentikasi
+  static Future<Map<String, dynamic>> delete(
+    String endpoint,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
+  }
+
+  
+
   // Mengambil daftar pesanan Craftsman
   static Future<Map<String, dynamic>> getCraftsmanOrders() async {
     return await getAuthenticated('/orders');
