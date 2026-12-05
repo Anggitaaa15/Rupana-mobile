@@ -79,182 +79,326 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
         onRefresh: fetchOrders,
         color: AppColors.primary,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const Text(
-              'Production Orders',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primary,
+            Text(
+              'My Orders',
+              style: AppTextStyles.heading.copyWith(
+                fontSize: 25,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Manage your ongoing furniture orders.',
-              style: TextStyle(
-                fontSize: 13,
+              'Keep track of your furniture production work.',
+              style: AppTextStyles.body.copyWith(
                 color: Colors.grey.shade600,
+                fontSize: 12,
               ),
             ),
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 22),
+
+            _buildSummary(),
+
+            const SizedBox(height: 25),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Ongoing Projects',
+                  style: AppTextStyles.subHeading.copyWith(
+                    fontSize: 18,
+                  ),
+                ),
+                Text(
+                  '${orders.length} Orders',
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 15),
 
             if (isLoading)
               const Padding(
-                padding: EdgeInsets.only(top: 100),
+                padding: EdgeInsets.only(top: 65),
                 child: Center(
-                  child: CircularProgressIndicator(),
+                  child: CircularProgressIndicator(
+                    color: AppColors.primary,
+                  ),
                 ),
               )
             else if (errorMessage != null)
               _buildMessage(
-                icon: Icons.error_outline,
-                message: errorMessage!,
-                actionLabel: 'Try Again',
-                onPressed: fetchOrders,
+                Icons.error_outline,
+                errorMessage!,
+                action: true,
               )
             else if (orders.isEmpty)
               _buildMessage(
-                icon: Icons.inventory_2_outlined,
-                message: 'No production orders available.',
+                Icons.chair_outlined,
+                'No production orders available.',
               )
             else
-              ...orders.map((order) {
-                return _buildOrderCard(order);
-              }),
+              ...orders.map((order) => _buildOrderCard(order)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildOrderCard(dynamic order) {
+  Widget _buildSummary() {
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(18),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Order #${order['id']}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'IN PRODUCTION',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.deepOrange,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            order['furnitureName'] ?? 'Furniture',
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+          Container(
+            width: 49,
+            height: 49,
+            decoration: BoxDecoration(
+              color: AppColors.white.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.handyman_outlined,
+              color: AppColors.primary,
+              size: 25,
             ),
           ),
-          const SizedBox(height: 8),
-          _buildOrderInfo(
-            Icons.person_outline,
-            order['customerName'] ?? '-',
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Production in Progress',
+                  style: AppTextStyles.subHeading.copyWith(
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Orders currently being handled',
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 11,
+                    color: Colors.grey.shade700,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          _buildOrderInfo(
-            Icons.category_outlined,
-            order['categoryName'] ?? '-',
-          ),
-          const SizedBox(height: 6),
-          _buildOrderInfo(
-            Icons.inventory_2_outlined,
-            'Quantity: ${order['quantity'] ?? 0}',
+          Text(
+            isLoading ? '-' : '${orders.length}',
+            style: AppTextStyles.heading.copyWith(
+              color: AppColors.primary,
+              fontSize: 27,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildOrderInfo(IconData icon, String value) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 16,
-          color: Colors.grey.shade600,
+  Widget _buildOrderCard(dynamic order) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: Colors.brown.withValues(alpha: 0.08),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade700,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'ORDER #${order['id']}',
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF2DF),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 7,
+                        color: Color(0xFFD99A45),
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'IN PRODUCTION',
+                        style: TextStyle(
+                          color: Color(0xFFAD702A),
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+
+          Divider(
+            height: 1,
+            color: Colors.grey.shade200,
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 68,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.chair_alt_outlined,
+                    size: 36,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order['furnitureName'] ?? 'Furniture',
+                        style: AppTextStyles.subHeading.copyWith(
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        order['categoryName'] ?? '-',
+                        style: AppTextStyles.body.copyWith(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.person_outline,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              order['customerName'] ?? '-',
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.inventory_2_outlined,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Quantity: ${order['quantity'] ?? 0}',
+                            style: AppTextStyles.body.copyWith(
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildMessage({
-    required IconData icon,
-    required String message,
-    String? actionLabel,
-    VoidCallback? onPressed,
+  Widget _buildMessage(
+    IconData icon,
+    String message, {
+    bool action = false,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 80),
+    return Container(
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Column(
         children: [
           Icon(
             icon,
-            size: 48,
-            color: Colors.grey.shade400,
+            size: 45,
+            color: AppColors.primary.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 13),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey.shade600,
-            ),
+            style: AppTextStyles.body,
           ),
-          if (actionLabel != null && onPressed != null) ...[
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: onPressed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
+          if (action) ...[
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: fetchOrders,
+              child: const Text(
+                'Try Again',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              child: Text(actionLabel),
             ),
           ],
         ],
