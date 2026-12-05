@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 import '../../service/api.dart';
@@ -17,7 +18,6 @@ class _AdminOrderState extends State<AdminOrder> {
 
   bool isLoading = true;
   String? errorMessage;
-  String? profileImage;
 
   String selectedTab = 'All';
   String selectedType = 'All';
@@ -41,22 +41,6 @@ class _AdminOrderState extends State<AdminOrder> {
   void initState() {
     super.initState();
     loadOrders();
-    loadProfile();
-  }
-
-  Future<void> loadProfile() async {
-    try {
-      final response = await ApiService.get('/profile');
-      final data = response['data'];
-
-      if (!mounted) return;
-
-      setState(() {
-        profileImage = data['profileImage'];
-      });
-    } catch (e) {
-      debugPrint('Gagal memuat profil admin: $e');
-    }
   }
 
   Future<void> loadOrders() async {
@@ -217,43 +201,36 @@ class _AdminOrderState extends State<AdminOrder> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.white,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 65,
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            Image.asset(
+              'assets/rupana_logo_merah.png',
+              height: 38,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Rupana',
+              style: AppTextStyles.logo.copyWith(
+                color: AppColors.primary,
+                fontSize: 25,
+              ),
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // HEADER
-            Padding(
-              padding: const EdgeInsets.fromLTRB(26, 16, 26, 0),
-              child: Row(
-                children: [
-                  Text(
-                    'Rupana',
-                    style: AppTextStyles.logo.copyWith(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  CircleAvatar(
-                    radius: 19,
-                    backgroundColor: const Color(0xFFF0E8E3),
-                    backgroundImage:
-                        profileImage != null && profileImage!.isNotEmpty
-                            ? NetworkImage(profileImage!)
-                            : null,
-                    child: profileImage == null || profileImage!.isEmpty
-                        ? const Icon(
-                            Icons.person,
-                            color: AppColors.primary,
-                            size: 23,
-                          )
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
 
             // TAB STATUS
             SingleChildScrollView(
