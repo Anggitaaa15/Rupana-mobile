@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../theme/appColors.dart';
 import '../theme/appTextStyles.dart';
@@ -43,29 +44,29 @@ class _LoginState extends State<Login> {
       // Mengambil role dari response backend
       final role = response['data']['user']['role'];
 
-      String destination;
+      String route;
 
       // Menentukan halaman berdasarkan role
       switch (role) {
         case 'ADMIN':
-          destination = 'Admin Home';
+          route = '/admin-home';
           break;
         case 'CUSTOMER':
-          destination = 'Customer Home';
+          route = '/customer-home';
           break;
         case 'CRAFTSMAN':
-          destination = 'Craftsman Home';
+          route = '/craftsman-home';
           break;
         default:
           throw Exception('Role pengguna tidak dikenali');
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Login berhasil sebagai $destination'),
-        ),
+      // Mengarahkan pengguna ke halaman sesuai role
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        route,
+        (route) => false,
       );
-
     } catch (e) {
       if (!mounted) return;
 
