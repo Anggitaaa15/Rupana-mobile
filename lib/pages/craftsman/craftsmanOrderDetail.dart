@@ -111,24 +111,37 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     return null;
   }
 
+  
   Future<void> pickImage() async {
     try {
-      final image = await imagePicker.pickImage(
+      final XFile? image = await imagePicker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 80,
       );
 
-      if (!mounted || image == null) return;
+      if (image == null) return;
+
+      final bytes = await image.readAsBytes();
+
+      if (!mounted) return;
+
+      if (bytes.isEmpty) {
+        throw Exception('Selected image is empty.');
+      }
 
       setState(() {
         selectedImage = image;
       });
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('Image Picker Error: $e');
+      debugPrint('Stack Trace: $stackTrace');
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to select image: $e'),
+          backgroundColor: Colors.red,
         ),
       );
     }
