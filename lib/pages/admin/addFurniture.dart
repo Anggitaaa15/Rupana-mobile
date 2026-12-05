@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -257,6 +256,14 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
   }
 
   Widget buildCategoryDropdown() {
+    final categoryTranslations = {
+      'Lemari & Kabinet': 'Wardrobes & Cabinets',
+      'Meja': 'Tables',
+      'Kursi & Sofa': 'Chairs & Sofas',
+      'Tempat Tidur': 'Beds',
+      'Rak & Backdrop': 'Shelves & Backdrops',
+    };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -274,9 +281,13 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
             fontSize: 12,
           ),
           items: categories.map<DropdownMenuItem<String>>((category) {
+            final categoryName = category['name'].toString();
+
             return DropdownMenuItem<String>(
               value: category['id'].toString(),
-              child: Text(category['name'].toString()),
+              child: Text(
+                categoryTranslations[categoryName] ?? categoryName,
+              ),
             );
           }).toList(),
           onChanged: (value) {
