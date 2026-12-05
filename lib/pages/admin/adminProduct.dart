@@ -1,6 +1,4 @@
-
 import 'package:flutter/material.dart';
-
 import '../../service/api.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -432,6 +430,23 @@ class _AdminProductState extends State<AdminProduct> {
     }
   }
 
+  Future<void> openEditFurniture(
+    Map<String, dynamic> product,
+  ) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddFurniturePage(
+          product: product,
+        ),
+      ),
+    );
+
+    if (result == true) {
+      await loadData();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -594,6 +609,7 @@ class _AdminProductState extends State<AdminProduct> {
 
                               return AdminProductCard(
                                 product: product,
+                                onEdit: () => openEditFurniture(product),
                                 onDelete: () => deleteProduct(product),
                               );
                             },
