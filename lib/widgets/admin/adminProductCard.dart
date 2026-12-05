@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 
 class AdminProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const AdminProductCard({
     super.key,
     required this.product,
+    required this.onEdit,
     required this.onDelete,
   });
 
@@ -96,11 +98,17 @@ class AdminProductCard extends StatelessWidget {
             padding: EdgeInsets.zero,
             iconSize: 19,
             onSelected: (value) {
-              if (value == 'delete') {
+              if (value == 'edit') {
+                onEdit();
+              } else if (value == 'delete') {
                 onDelete();
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'edit',
+                child: Text('Edit'),
+              ),
               PopupMenuItem(
                 value: 'delete',
                 child: Text('Delete'),
