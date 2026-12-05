@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:rupana_mobile/pages/admin/adminOrderDetail.dart';
 
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -213,8 +214,20 @@ class _AdminHomeState extends State<AdminHome> {
                     ...reviewOrders.map((order) {
                       return AdminOrderCard(
                         order: order,
-                        onTap: () {
-                          // Navigasi ke detail pesanan ditambahkan nanti.
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              settings: RouteSettings(
+                                arguments: order['id'],
+                              ),
+                              builder: (context) => const AdminOrderDetail(),
+                            ),
+                          );
+
+                          if (!mounted) return;
+
+                          await loadOrders();
                         },
                       );
                     }),
