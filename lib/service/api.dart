@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,7 +12,32 @@ class ApiService {
   // Key untuk menyimpan token
   static const String tokenKey = 'token';
 
-  // Mengirim request POST
+  // Mengirim request POST tanpa token (Login dan Register)
+  static Future<Map<String, dynamic>> postPublic(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(body),
+    );
+
+    final responseData =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return responseData;
+    } else {
+      throw Exception(
+        responseData['message'] ?? 'Terjadi kesalahan',
+      );
+    }
+  }
+
+  // Mengirim request POST dengan token
   static Future<Map<String, dynamic>> post(
     String endpoint,
     Map<String, dynamic> body,
@@ -116,7 +140,7 @@ class ApiService {
     String password,
     String confirmPassword,
   ) async {
-    return await post('/auth/register', {
+    return await postPublic('/auth/register', {
       'username': username,
       'email': email,
       'password': password,
@@ -129,7 +153,7 @@ class ApiService {
     String email,
     String password,
   ) async {
-    final response = await post('/auth/login', {
+    final response = await postPublic('/auth/login', {
       'email': email,
       'password': password,
     });
