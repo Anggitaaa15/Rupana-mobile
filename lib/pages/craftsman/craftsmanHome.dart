@@ -56,9 +56,25 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
       appBar: AppBar(
         backgroundColor: AppColors.white,
         elevation: 0,
-        title: Text(
-          'Craftsman Home',
-          style: AppTextStyles.heading,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 65,
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            Image.asset(
+              'assets/rupana_logo_merah.png',
+              height: 38,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Rupana',
+              style: AppTextStyles.logo.copyWith(
+                color: AppColors.primary,
+                fontSize: 25,
+              ),
+            ),
+          ],
         ),
       ),
       body: RefreshIndicator(
