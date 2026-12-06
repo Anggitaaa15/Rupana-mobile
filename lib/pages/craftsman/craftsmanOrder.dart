@@ -99,9 +99,11 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             Text(
-              'My Orders',
-              style: AppTextStyles.heading.copyWith(
+              'Production Tasks',
+              style: AppTextStyles.body.copyWith(
                 fontSize: 25,
+                fontWeight: FontWeight.bold,
+                color: AppColors.black,
               ),
             ),
             const SizedBox(height: 6),
@@ -120,8 +122,10 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
               children: [
                 Text(
                   'Ongoing Projects',
-                  style: AppTextStyles.subHeading.copyWith(
+                  style: AppTextStyles.body.copyWith(
                     fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.black,
                   ),
                 ),
                 Text(
@@ -192,8 +196,10 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
               children: [
                 Text(
                   'Production in Progress',
-                  style: AppTextStyles.subHeading.copyWith(
+                  style: AppTextStyles.body.copyWith(
                     fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.black,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -209,9 +215,10 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
           ),
           Text(
             isLoading ? '-' : '${orders.length}',
-            style: AppTextStyles.heading.copyWith(
-              color: AppColors.primary,
+            style: AppTextStyles.body.copyWith(
+              color: AppColors.black,
               fontSize: 27,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ],
@@ -254,8 +261,8 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                   Text(
                     'ORDER #${order['id']}',
                     style: AppTextStyles.body.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
+                      color: Colors.grey.shade700,
+                      fontWeight: FontWeight.w600,
                       fontSize: 11,
                       letterSpacing: 0.7,
                     ),
@@ -269,18 +276,18 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                       color: const Color(0xFFFFF2DF),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.circle,
                           size: 7,
                           color: Color(0xFFD99A45),
                         ),
-                        SizedBox(width: 5),
+                        const SizedBox(width: 5),
                         Text(
                           'IN PRODUCTION',
-                          style: TextStyle(
-                            color: Color(0xFFAD702A),
+                          style: AppTextStyles.body.copyWith(
+                            color: const Color(0xFFAD702A),
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                           ),
@@ -329,8 +336,10 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                             Expanded(
                               child: Text(
                                 order['furnitureName'] ?? 'Furniture',
-                                style: AppTextStyles.subHeading.copyWith(
+                                style: AppTextStyles.body.copyWith(
                                   fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.black,
                                 ),
                               ),
                             ),
@@ -338,9 +347,9 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                             Text(
                               'x${order['quantity'] ?? 0}',
                               style: AppTextStyles.body.copyWith(
-                                color: AppColors.primary,
+                                color: AppColors.black,
                                 fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
@@ -359,7 +368,7 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                             const Icon(
                               Icons.person_outline,
                               size: 15,
-                              color: AppColors.primary,
+                              color: Colors.grey,
                             ),
                             const SizedBox(width: 5),
                             Expanded(
@@ -367,6 +376,7 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                                 order['customerName'] ?? '-',
                                 style: AppTextStyles.body.copyWith(
                                   fontSize: 12,
+                                  color: AppColors.black,
                                 ),
                               ),
                             ),
@@ -406,17 +416,19 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: AppTextStyles.body,
+            style: AppTextStyles.body.copyWith(
+              color: AppColors.black,
+            ),
           ),
           if (action) ...[
             const SizedBox(height: 12),
             TextButton(
               onPressed: fetchOrders,
-              child: const Text(
+              child: Text(
                 'Try Again',
-                style: TextStyle(
+                style: AppTextStyles.body.copyWith(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
