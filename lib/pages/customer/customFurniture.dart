@@ -42,6 +42,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
   int? selectedCategoryId;
   bool isLoadingCategories = false;
   bool isSubmitting = false;
+  bool hasInitializedArguments = false;
 
   final List<String> materials = [
     'Solid Wood',
@@ -65,18 +66,16 @@ class _CustomfurnitureState extends State<Customfurniture> {
   ];
 
   @override
-  void initState() {
-    super.initState();
-    loadCategories();
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
 
+    if (hasInitializedArguments) return;
+
+    hasInitializedArguments = true;
+
     final arguments = ModalRoute.of(context)?.settings.arguments;
 
-    if (arguments is Map<String, dynamic> && product == null) {
+    if (arguments is Map<String, dynamic>) {
       product = arguments;
       productImageUrl = product!['imageUrl']?.toString();
 
@@ -95,26 +94,38 @@ class _CustomfurnitureState extends State<Customfurniture> {
       colorController.text =
           product!['color']?.toString() ?? '';
 
-      selectedMaterial = materials.contains(
-        product!['material']?.toString(),
-      )
-          ? product!['material']?.toString()
-          : null;
+      // Mengambil material dari data produk Catalog.
+      final material = (
+        product!['material'] ??
+        product!['defaultMaterial']
+      )?.toString().trim();
 
-      selectedFinishing = finishings.contains(
-        product!['finishing']?.toString(),
-      )
-          ? product!['finishing']?.toString()
-          : null;
+      selectedMaterial = materials.cast<String?>().firstWhere(
+        (item) => item?.toLowerCase() == material?.toLowerCase(),
+        orElse: () => null,
+      );
 
-      loadCategories();
+      // Mengambil finishing dari data produk Catalog.
+      final finishing = (
+        product!['finishing'] ??
+        product!['defaultFinishing']
+      )?.toString().trim();
+
+      selectedFinishing = finishings.cast<String?>().firstWhere(
+        (item) => item?.toLowerCase() == finishing?.toLowerCase(),
+        orElse: () => null,
+      );
     }
+
+    loadCategories();
   }
 
   Future<void> loadCategories() async {
-    setState(() {
-      isLoadingCategories = true;
-    });
+    if (mounted) {
+      setState(() {
+        isLoadingCategories = true;
+      });
+    }
 
     try {
       final response = await ApiService.get('/category');
@@ -126,15 +137,51 @@ class _CustomfurnitureState extends State<Customfurniture> {
       int? categoryId;
 
       if (product != null) {
-        final productCategory = product!['category'];
+        // Prioritaskan categoryId dari produk.
+        final productCategoryId = int.tryParse(
+          product!['categoryId']?.toString() ?? '',
+        );
 
-        if (productCategory is Map) {
-          final categoryName = productCategory['name']?.toString();
+        if (productCategoryId != null) {
+          final matchedCategory = loadedCategories.where(
+            (category) =>
+                int.tryParse(category['id'].toString()) ==
+                productCategoryId,
+          );
 
-          for (final category in loadedCategories) {
-            if (category['name']?.toString() == categoryName) {
-              categoryId = category['id'];
-              break;
+          if (matchedCategory.isNotEmpty) {
+            categoryId = productCategoryId;
+          }
+        }
+
+        // Jika categoryId tidak tersedia, cocokkan berdasarkan nama.
+        if (categoryId == null) {
+          final productCategory = product!['category'];
+
+          String? categoryName;
+
+          if (productCategory is Map) {
+            categoryName =
+                productCategory['name']?.toString().trim().toLowerCase();
+          } else if (productCategory is String) {
+            categoryName = productCategory.trim().toLowerCase();
+          }
+
+          // Alternatif jika nama kategori dikirim langsung.
+          categoryName ??=
+              product!['categoryName']?.toString().trim().toLowerCase();
+
+          if (categoryName != null) {
+            for (final category in loadedCategories) {
+              final loadedCategoryName =
+                  category['name']?.toString().trim().toLowerCase();
+
+              if (loadedCategoryName == categoryName) {
+                categoryId = int.tryParse(
+                  category['id'].toString(),
+                );
+                break;
+              }
             }
           }
         }
@@ -199,7 +246,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
   }
 
   bool validateForm() {
-    // Foto referensi wajib hanya untuk Custom Order biasa
+    // Foto referensi wajib hanya untuk Custom Order biasa.
     if (product == null && selectedImage == null) {
       showMessage('Silakan upload foto furniture');
       return false;
@@ -267,9 +314,8 @@ class _CustomfurnitureState extends State<Customfurniture> {
     });
 
     final fields = <String, String>{
-      'orderType': 'CUSTOM',
+      'orderType': product != null ? 'CATALOG' : 'CUSTOM',
       'furnitureName': furnitureNameController.text.trim(),
-      'categoryId': selectedCategoryId.toString(),
       'material': selectedMaterial!,
       'finishing': selectedFinishing!,
       'width': widthController.text.trim(),
@@ -281,7 +327,12 @@ class _CustomfurnitureState extends State<Customfurniture> {
           paymentMethod == 'Delivery' ? 'DELIVERY' : 'PICKUP',
       'notes': notesController.text.trim(),
     };
-    
+
+    // Kategori hanya dikirim untuk pesanan Custom.
+    if (product == null) {
+      fields['categoryId'] = selectedCategoryId.toString();
+    }
+
     if (product != null && product!['id'] != null) {
       fields['productId'] = product!['id'].toString();
     }
@@ -376,7 +427,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
                     ],
 
                     // UPLOAD REFERENCE PHOTO
-                    // Hanya muncul jika bukan dari Catalog
+                    // Hanya muncul jika bukan dari Catalog.
                     if (product == null) ...[
                       GestureDetector(
                         onTap: pickImage,
@@ -511,7 +562,7 @@ class _CustomfurnitureState extends State<Customfurniture> {
                         };
 
                         return DropdownMenuItem<int>(
-                          value: category['id'],
+                          value: int.tryParse(category['id'].toString()),
                           child: Text(
                             categoryTranslations[categoryName] ??
                                 categoryName,
