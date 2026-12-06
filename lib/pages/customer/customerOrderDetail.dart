@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
@@ -6,6 +7,7 @@ import '../../widgets/customer/order_detail/orderProgressItem.dart';
 import '../../widgets/customer/order_detail/detailSection.dart';
 import '../../widgets/customer/order_detail/detailInfoRow.dart';
 import '../../widgets/customer/order_detail/orderDetailImage.dart';
+import '../../service/midtransService.dart';
 
 class CustomerOrderDetail extends StatefulWidget {
   const CustomerOrderDetail({super.key});
@@ -17,10 +19,16 @@ class CustomerOrderDetail extends StatefulWidget {
 class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
   bool isLoading = true;
   bool isConfirming = false;
+  bool isPaying = false;
   String? errorMessage;
 
   Map<String, dynamic>? order;
   Map<String, dynamic>? detail;
+
+  Map<String, dynamic>? get latestPayment {
+    return payments.isNotEmpty ? payments.first : null;
+  }
+
   List<Map<String, dynamic>> progressList = [];
   List<Map<String, dynamic>> payments = [];
 
@@ -44,13 +52,13 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
   Future<void> loadOrderDetail(int orderId) async {
     try {
-      final response = await ApiService.get('/orders/$orderId')
-      ;
+      final response = await ApiService.get('/orders/$orderId');
+
       final progressResponse =
           await ApiService.get('/order-progress/$orderId');
 
       final paymentResponse =
-        await ApiService.get('/payment/$orderId');
+          await ApiService.get('/payment/$orderId');
 
       if (!mounted) return;
 
@@ -67,7 +75,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
         progressList =
             List<Map<String, dynamic>>.from(progressResponse['data']);
-        
+
         payments = List<Map<String, dynamic>>.from(
           paymentResponse['data'],
         );
@@ -124,6 +132,89 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           isConfirming = false;
         });
       }
+    }
+  }
+
+  // Membuat transaksi pembayaran dan membuka halaman pembayaran Midtrans
+  Future<void> createPayment(String paymentType) async {
+    final orderId = int.tryParse(order!['id'].toString());
+
+    if (orderId == null) return;
+
+    setState(() {
+      isPaying = true;
+    });
+
+    try {
+      final response = await ApiService.post(
+        '/payment/$orderId',
+        {
+          'paymentType': paymentType,
+        },
+      );
+
+      final data = response['data'];
+      final snapToken = data['snapToken']?.toString();
+
+      if (snapToken == null || snapToken.isEmpty) {
+        throw Exception('Snap token tidak ditemukan');
+      }
+
+      await MidtransService.startPayment(snapToken);
+
+      if (!mounted) return;
+
+      await loadOrderDetail(orderId);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isPaying = false;
+        });
+      }
+    }
+  }
+
+  // Menampilkan pilihan jenis pembayaran
+  Future<void> showPaymentOptions() async {
+    final status = order!['status']?.toString();
+
+    if (status == 'DP_PAID') {
+      await createPayment('REMAINING');
+      return;
+    }
+
+    if (status != 'WAITING_PAYMENT') return;
+
+    final paymentType = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Choose Payment'),
+        content: const Text(
+          'Select the payment method you want to use.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'DP'),
+            child: const Text('Pay DP (20%)'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'FULL'),
+            child: const Text('Pay Full'),
+          ),
+        ],
+      ),
+    );
+
+    if (paymentType != null) {
+      await createPayment(paymentType);
     }
   }
 
@@ -479,7 +570,6 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
           if (status == 'READY_TO_SHIP') ...[
             const SizedBox(height: 16),
-
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -510,8 +600,6 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
               ),
             ),
           ],
-
-          const SizedBox(height: 16),
 
           const SizedBox(height: 16),
 
@@ -604,12 +692,55 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                 ),
                 DetailInfoRow(
                   title: 'Payment Type',
-                  value: '-',
+                  value: latestPayment?['paymentType'] ?? '-',
+                ),
+                DetailInfoRow(
+                  title: 'Payment Amount',
+                  value: latestPayment == null
+                      ? '-'
+                      : formatPrice(latestPayment!['amount']),
                 ),
                 DetailInfoRow(
                   title: 'Payment Status',
-                  value: '-',
+                  value: latestPayment?['status'] ?? '-',
                 ),
+
+                // TOMBOL PEMBAYARAN
+                if (status == 'WAITING_PAYMENT' ||
+                    status == 'DP_PAID') ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: isPaying ? null : showPaymentOptions,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: isPaying
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.white,
+                              ),
+                            )
+                          : Text(
+                              status == 'DP_PAID'
+                                  ? 'Pay Remaining'
+                                  : 'Make Payment',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
