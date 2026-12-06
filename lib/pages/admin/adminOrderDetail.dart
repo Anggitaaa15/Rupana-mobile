@@ -170,9 +170,18 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
 
   // Menampilkan dialog persetujuan pesanan.
   Future<void> showApproveDialog() async {
+    final isCatalog = order?['orderType'] == 'CATALOG';
+
+    final catalogPrice = details.isNotEmpty
+        ? details.first['agreedPrice']
+        : 0;
+
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (dialogContext) => const _ApproveOrderDialog(),
+      builder: (dialogContext) => _ApproveOrderDialog(
+        isCatalog: isCatalog,
+        catalogPrice: catalogPrice,
+      ),
     );
 
     if (!mounted || result == null) return;
@@ -402,37 +411,39 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
                   ),
                 ],
               ),
-              const SizedBox(height: 9),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 15,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Delivery Address',
-                          style: AppTextStyles.body.copyWith(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          value(address),
-                          style: AppTextStyles.hint.copyWith(fontSize: 11),
-                        ),
-                      ],
+              if (order?['deliveryMethod'] == 'DELIVERY') ...[
+                const SizedBox(height: 9),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: AppColors.primary,
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Delivery Address',
+                            style: AppTextStyles.body.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            value(address),
+                            style: AppTextStyles.hint.copyWith(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -749,7 +760,13 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
 
 // Dialog untuk menyetujui pesanan.
 class _ApproveOrderDialog extends StatefulWidget {
-  const _ApproveOrderDialog();
+  final bool isCatalog;
+  final dynamic catalogPrice;
+
+  const _ApproveOrderDialog({
+    required this.isCatalog,
+    required this.catalogPrice,
+  });
 
   @override
   State<_ApproveOrderDialog> createState() => _ApproveOrderDialogState();
@@ -800,6 +817,34 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
     );
   }
 
+  // Menampilkan harga Catalog yang sudah ditentukan.
+  Widget catalogPriceInfo() {
+    final price = num.tryParse(widget.catalogPrice.toString()) ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Catalog Price', style: AppTextStyles.body),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF2F3F1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            'Rp ${price.toStringAsFixed(0)}',
+            style: AppTextStyles.body.copyWith(
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -811,21 +856,25 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              dialogField(
-                controller: priceController,
-                label: 'Agreed Price',
-                hint: 'Enter agreed price',
-                keyboardType: TextInputType.number,
-                validator: (text) {
-                  final price = int.tryParse(text ?? '');
+              if (widget.isCatalog) ...[
+                catalogPriceInfo(),
+              ] else ...[
+                dialogField(
+                  controller: priceController,
+                  label: 'Agreed Price',
+                  hint: 'Enter agreed price',
+                  keyboardType: TextInputType.number,
+                  validator: (text) {
+                    final price = int.tryParse(text ?? '');
 
-                  if (price == null || price <= 0) {
-                    return 'Masukkan harga yang valid';
-                  }
+                    if (price == null || price <= 0) {
+                      return 'Masukkan harga yang valid';
+                    }
 
-                  return null;
-                },
-              ),
+                    return null;
+                  },
+                ),
+              ],
               const SizedBox(height: 14),
               dialogField(
                 controller: daysController,
@@ -866,11 +915,16 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
           onPressed: () {
             if (!formKey.currentState!.validate()) return;
 
-            Navigator.pop(context, {
-              'agreedPrice': int.parse(priceController.text),
+            final result = <String, dynamic>{
               'estimatedDays': int.parse(daysController.text),
               'adminNotes': notesController.text.trim(),
-            });
+            };
+
+            if (!widget.isCatalog) {
+              result['agreedPrice'] = int.parse(priceController.text);
+            }
+
+            Navigator.pop(context, result);
           },
           child: const Text('Approve'),
         ),
