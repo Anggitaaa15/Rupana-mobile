@@ -22,6 +22,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
   Map<String, dynamic>? order;
   Map<String, dynamic>? detail;
   List<Map<String, dynamic>> progressList = [];
+  List<Map<String, dynamic>> payments = [];
 
   @override
   void didChangeDependencies() {
@@ -43,9 +44,13 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
   Future<void> loadOrderDetail(int orderId) async {
     try {
-      final response = await ApiService.get('/orders/$orderId');
+      final response = await ApiService.get('/orders/$orderId')
+      ;
       final progressResponse =
           await ApiService.get('/order-progress/$orderId');
+
+      final paymentResponse =
+        await ApiService.get('/payment/$orderId');
 
       if (!mounted) return;
 
@@ -62,6 +67,10 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
         progressList =
             List<Map<String, dynamic>>.from(progressResponse['data']);
+        
+        payments = List<Map<String, dynamic>>.from(
+          paymentResponse['data'],
+        );
 
         isLoading = false;
       });
