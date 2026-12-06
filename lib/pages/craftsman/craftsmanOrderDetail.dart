@@ -48,6 +48,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     super.dispose();
   }
 
+  // Mengambil detail pesanan dan riwayat progress.
   Future<void> fetchOrderDetail() async {
     setState(() {
       isLoading = true;
@@ -99,6 +100,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     return (order?['status'] ?? '').toString().toUpperCase();
   }
 
+  // Menentukan status progress berikutnya.
   String? get nextProgressStatus {
     if (currentStatus == 'DP_PAID' || currentStatus == 'PAID') {
       return 'IN_PRODUCTION';
@@ -111,10 +113,12 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     return null;
   }
 
+  // Membuka kamera belakang untuk mengambil foto furniture.
   Future<void> pickImage() async {
     try {
       final XFile? image = await imagePicker.pickImage(
-        source: ImageSource.gallery,
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.rear,
         imageQuality: 80,
       );
 
@@ -125,27 +129,28 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
       if (!mounted) return;
 
       if (bytes.isEmpty) {
-        throw Exception('Selected image is empty.');
+        throw Exception('Captured image is empty.');
       }
 
       setState(() {
         selectedImage = image;
       });
     } catch (e, stackTrace) {
-      debugPrint('Image Picker Error: $e');
+      debugPrint('Camera Error: $e');
       debugPrint('Stack Trace: $stackTrace');
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to select image: $e'),
+          content: Text('Failed to capture photo: $e'),
           backgroundColor: Colors.red,
         ),
       );
     }
   }
 
+  // Mengirim progress pesanan ke backend.
   Future<void> submitProgress() async {
     final status = nextProgressStatus;
 
@@ -165,7 +170,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     if (status == 'READY_TO_SHIP' && selectedImage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please upload the finished furniture photo.'),
+          content: Text('Please take the finished furniture photo.'),
         ),
       );
       return;
@@ -573,7 +578,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
           const SizedBox(height: 6),
           Text(
             isReadyToShip
-                ? 'Upload a photo of the finished furniture.'
+                ? 'Take a photo of the finished furniture.'
                 : 'Add notes about the furniture production progress.',
             style: secondaryTextStyle.copyWith(
               fontSize: 12,
@@ -688,13 +693,13 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                     ? Column(
                         children: [
                           const Icon(
-                            Icons.cloud_upload_outlined,
+                            Icons.camera_alt_outlined,
                             color: AppColors.primary,
                             size: 32,
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Choose Furniture Photo',
+                            'Take Furniture Photo',
                             style: mainTextStyle.copyWith(
                               fontWeight: FontWeight.w600,
                               fontSize: 12,
@@ -702,7 +707,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Select an image from your gallery',
+                            'Open camera to capture finished furniture',
                             style: secondaryTextStyle.copyWith(
                               fontSize: 10,
                             ),
@@ -741,7 +746,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                           Row(
                             children: [
                               const Icon(
-                                Icons.image_outlined,
+                                Icons.camera_alt_outlined,
                                 color: AppColors.primary,
                                 size: 17,
                               ),
@@ -955,6 +960,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     );
   }
 
+  // Mengambil URL gambar furniture.
   String? _getImageUrl(Map<String, dynamic> detail) {
     final productImage = detail['productImageUrl'];
     final referenceImage = detail['referenceImageUrl'];
@@ -970,6 +976,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     return null;
   }
 
+  // Mengubah tanggal menjadi format hari/bulan/tahun.
   String _formatDate(dynamic value) {
     if (value == null) return '-';
 
