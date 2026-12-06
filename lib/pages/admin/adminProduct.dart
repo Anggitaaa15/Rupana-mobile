@@ -149,10 +149,10 @@ class _AdminProductState extends State<AdminProduct> {
       },
     );
   }
-
+  
   // ADD CATEGORY
   Future<void> showAddCategoryDialog() async {
-    final controller = TextEditingController();
+    String categoryName = '';
 
     await showDialog(
       context: context,
@@ -163,7 +163,9 @@ class _AdminProductState extends State<AdminProduct> {
             style: AppTextStyles.subHeading,
           ),
           content: TextField(
-            controller: controller,
+            onChanged: (value) {
+              categoryName = value;
+            },
             style: AppTextStyles.body,
             decoration: InputDecoration(
               hintText: 'Enter category name',
@@ -185,7 +187,7 @@ class _AdminProductState extends State<AdminProduct> {
                 foregroundColor: AppColors.white,
               ),
               onPressed: () async {
-                final name = controller.text.trim();
+                final name = categoryName.trim();
 
                 if (name.isEmpty) return;
 
@@ -220,8 +222,6 @@ class _AdminProductState extends State<AdminProduct> {
         );
       },
     );
-
-    controller.dispose();
   }
 
   // CATEGORY MENU
@@ -280,9 +280,7 @@ class _AdminProductState extends State<AdminProduct> {
     Map<String, dynamic> category,
   ) async {
     final id = category['id'];
-    final controller = TextEditingController(
-      text: category['name']?.toString() ?? '',
-    );
+    String categoryName = category['name']?.toString() ?? '';
 
     await showDialog(
       context: context,
@@ -292,8 +290,11 @@ class _AdminProductState extends State<AdminProduct> {
             'Edit Category',
             style: AppTextStyles.subHeading,
           ),
-          content: TextField(
-            controller: controller,
+          content: TextFormField(
+            initialValue: categoryName,
+            onChanged: (value) {
+              categoryName = value;
+            },
             style: AppTextStyles.body,
             decoration: InputDecoration(
               hintText: 'Enter category name',
@@ -315,7 +316,7 @@ class _AdminProductState extends State<AdminProduct> {
                 foregroundColor: AppColors.white,
               ),
               onPressed: () async {
-                final name = controller.text.trim();
+                final name = categoryName.trim();
 
                 if (name.isEmpty) return;
 
@@ -350,8 +351,6 @@ class _AdminProductState extends State<AdminProduct> {
         );
       },
     );
-
-    controller.dispose();
   }
 
   // DELETE CATEGORY
