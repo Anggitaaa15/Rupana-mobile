@@ -107,8 +107,10 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
                 children: [
                   Text(
                     'Production Orders',
-                    style: AppTextStyles.subHeading.copyWith(
+                    style: AppTextStyles.body.copyWith(
                       fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.black,
                     ),
                   ),
                   Text(
@@ -211,9 +213,9 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
                   color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
+                child: Text(
                   'CRAFTSMAN WORKSPACE',
-                  style: TextStyle(
+                  style: AppTextStyles.body.copyWith(
                     color: Colors.white,
                     fontSize: 10,
                     letterSpacing: 1,
@@ -224,9 +226,10 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
               const SizedBox(height: 18),
               Text(
                 'Welcome Back!',
-                style: AppTextStyles.heading.copyWith(
+                style: AppTextStyles.body.copyWith(
                   color: Colors.white,
                   fontSize: 25,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 6),
@@ -258,15 +261,15 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
                     children: [
                       Text(
                         isLoading ? '-' : '${orders.length}',
-                        style: const TextStyle(
+                        style: AppTextStyles.body.copyWith(
                           color: Colors.white,
                           fontSize: 25,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Text(
+                      Text(
                         'Orders in Production',
-                        style: TextStyle(
+                        style: AppTextStyles.body.copyWith(
                           color: Colors.white,
                           fontSize: 11,
                         ),
@@ -335,8 +338,10 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
                     order['furnitureName'] ?? 'Furniture Order',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.subHeading.copyWith(
+                    style: AppTextStyles.body.copyWith(
                       fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.black,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -360,6 +365,7 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
                         '${order['quantity'] ?? 0} Items',
                         style: AppTextStyles.body.copyWith(
                           fontSize: 11,
+                          color: AppColors.black,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -376,6 +382,7 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.body.copyWith(
                             fontSize: 11,
+                            color: AppColors.black,
                           ),
                         ),
                       ),
@@ -422,17 +429,19 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: AppTextStyles.body,
+            style: AppTextStyles.body.copyWith(
+              color: AppColors.black,
+            ),
           ),
           if (action) ...[
             const SizedBox(height: 14),
             TextButton(
               onPressed: fetchOrders,
-              child: const Text(
+              child: Text(
                 'Try Again',
-                style: TextStyle(
+                style: AppTextStyles.body.copyWith(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
