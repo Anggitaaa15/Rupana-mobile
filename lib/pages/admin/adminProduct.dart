@@ -4,7 +4,7 @@ import '../../theme/appColors.dart';
 import '../../theme/appTextStyles.dart';
 import '../../widgets/admin/adminProductCard.dart';
 import '../../widgets/admin/adminProductCategoryChip.dart';
-import 'addFurniture.dart' hide ApiService;
+import 'addFurniture.dart';
 import 'adminProductDetail.dart';
 
 class AdminProduct extends StatefulWidget {
