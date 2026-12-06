@@ -43,26 +43,29 @@ class _LoginState extends State<Login> {
 
       final role = response['data']['user']['role'];
 
-      // Mengarahkan berdasarkan role
-      if (role == 'ADMIN') {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/admin-home',
-          (route) => false,
-        );
-      } else if (role == 'CUSTOMER') {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/customer-home',
-          (route) => false,
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Halaman untuk role ini belum tersedia'),
-          ),
-        );
+      String route;
+
+      // Menentukan halaman berdasarkan role
+      switch (role) {
+        case 'ADMIN':
+          route = '/admin-home';
+          break;
+        case 'CUSTOMER':
+          route = '/customer-home';
+          break;
+        case 'CRAFTSMAN':
+          route = '/craftsman-home';
+          break;
+        default:
+          throw Exception('Role pengguna tidak dikenali');
       }
+
+      // Mengarahkan pengguna ke halaman sesuai role
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        route,
+        (route) => false,
+      );
     } catch (e) {
       if (!mounted) return;
 

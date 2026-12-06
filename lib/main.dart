@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 // Admin
@@ -12,6 +13,9 @@ import 'package:rupana_mobile/pages/customer/customerOrders.dart';
 import 'package:rupana_mobile/pages/customer/customerProductDetail.dart';
 import 'package:rupana_mobile/pages/customer/customerProfile.dart';
 import 'package:rupana_mobile/pages/customer/furnitureCatalog.dart';
+
+// Craftsman
+import 'package:rupana_mobile/pages/craftsman/craftsmanNavigation.dart';
 
 import 'theme/appTheme.dart';
 import 'pages/splashScreen.dart';
@@ -54,6 +58,9 @@ class MyApp extends StatelessWidget {
         '/customer-orders-detail': (context) => CustomerOrderDetail(),
         '/customer-profile': (context) => Customerprofile(),
         '/customer-custom': (context) => Customfurniture(),
+
+        // Craftsman
+        '/craftsman-home': (context) => CraftsmanNavigation(),
       },
     );
   }

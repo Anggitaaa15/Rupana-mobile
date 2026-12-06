@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Alamat backend Rupana
@@ -28,16 +27,15 @@ class ApiService {
       body: jsonEncode(body),
     );
 
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
     }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
   }
 
   // Mengirim request POST dengan token
@@ -60,46 +58,22 @@ class ApiService {
       body: jsonEncode(body),
     );
 
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
     }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
   }
 
   // Mengirim request GET dengan token
   static Future<Map<String, dynamic>> get(
     String endpoint,
   ) async {
-    final token = await getToken();
-
-    if (token == null) {
-      throw Exception('Token tidak ditemukan. Silakan login kembali.');
-    }
-
-    final response = await http.get(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-    );
-
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
-
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
-    }
+    return await getAuthenticated(endpoint);
   }
 
   // Mengirim request PUT dengan token
@@ -122,16 +96,15 @@ class ApiService {
       body: jsonEncode(body),
     );
 
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
     }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
   }
 
   // Mengirim request POST dengan autentikasi
@@ -154,16 +127,46 @@ class ApiService {
       body: jsonEncode(body),
     );
 
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
     }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
+  }
+
+  // Mengubah data dengan autentikasi
+  static Future<Map<String, dynamic>> putAuth(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token tidak ditemukan. Silakan login kembali.');
+    }
+
+    final response = await http.put(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
   }
 
   // Menentukan MIME type gambar
@@ -230,36 +233,80 @@ class ApiService {
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
-
-    Map<String, dynamic> responseData;
-
-    try {
-      responseData =
-          jsonDecode(response.body) as Map<String, dynamic>;
-    } on FormatException {
-      throw Exception(
-        'Response bukan JSON. Status: ${response.statusCode}. '
-        'Response: ${response.body.substring(
-          0,
-          response.body.length > 300 ? 300 : response.body.length,
-        )}',
-      );
-    }
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
     }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
   }
 
-  // Mengubah data dan gambar (mendukung Admin dan Customer)
+  // Mengirim request GET dengan token autentikasi
+  static Future<Map<String, dynamic>> getAuthenticated(
+    String endpoint,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
+  }
+
+  // Mengirim request DELETE dengan token autentikasi
+  static Future<Map<String, dynamic>> delete(
+    String endpoint,
+  ) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
+  }
+
+  // Mengirim request PUT multipart (mendukung Uint8List dan XFile)
   static Future<Map<String, dynamic>> putMultipart(
     String endpoint,
     Object fieldsOrImage, {
-    Uint8List? imageBytes,
+    List<int>? imageBytes,
     String? fileName,
   }) async {
     final token = await getToken();
@@ -269,23 +316,18 @@ class ApiService {
     }
 
     final Map<String, String> fields = {};
-    Uint8List? selectedBytes = imageBytes;
+    List<int>? selectedBytes = imageBytes;
     String? selectedFileName = fileName;
-    XFile? selectedImage;
 
     if (fieldsOrImage is Map) {
       fieldsOrImage.forEach((key, value) {
         fields[key.toString()] = value.toString();
       });
     } else if (fieldsOrImage is XFile) {
-      selectedImage = fieldsOrImage;
+      selectedBytes ??= await fieldsOrImage.readAsBytes();
+      selectedFileName ??= fieldsOrImage.name;
     } else {
       throw Exception('Data upload tidak valid');
-    }
-
-    if (selectedImage != null) {
-      selectedBytes ??= await selectedImage.readAsBytes();
-      selectedFileName ??= selectedImage.name;
     }
 
     final request = http.MultipartRequest(
@@ -309,17 +351,81 @@ class ApiService {
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
-
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final responseData = _decodeResponse(response);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Terjadi kesalahan',
+    );
+  }
+
+  // Mengambil daftar pesanan Craftsman
+  static Future<Map<String, dynamic>> getCraftsmanOrders() async {
+    return await getAuthenticated('/orders');
+  }
+
+  // Mengambil detail pesanan
+  static Future<Map<String, dynamic>> getOrderDetail(
+    int orderId,
+  ) async {
+    return await getAuthenticated('/orders/$orderId');
+  }
+
+  // Mengambil riwayat progres pesanan
+  static Future<Map<String, dynamic>> getOrderProgress(
+    int orderId,
+  ) async {
+    return await getAuthenticated('/order-progress/$orderId');
+  }
+
+  // Memperbarui progres pesanan Craftsman
+  static Future<Map<String, dynamic>> updateOrderProgress(
+    int orderId,
+    String status,
+    String description, {
+    XFile? image,
+  }) async {
+    final token = await getToken();
+
+    if (token == null) {
+      throw Exception('Token login tidak ditemukan');
+    }
+
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/order-progress/$orderId'),
+    );
+
+    request.headers['Authorization'] = 'Bearer $token';
+
+    request.fields['status'] = status;
+    request.fields['description'] = description;
+
+    if (image != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          await image.readAsBytes(),
+          filename: image.name,
+          contentType: getImageContentType(image.name),
+        ),
       );
     }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    final responseData = _decodeResponse(response);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Gagal memperbarui progress',
+    );
   }
 
   // Register
@@ -347,8 +453,10 @@ class ApiService {
       'password': password,
     });
 
+    // Mengambil token dari respons backend
     final token = response['data']['token'];
 
+    // Menyimpan token
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(tokenKey, token);
 
@@ -367,64 +475,22 @@ class ApiService {
     await prefs.remove(tokenKey);
   }
 
-  // Mengubah data dengan autentikasi
-  static Future<Map<String, dynamic>> putAuth(
-    String endpoint,
-    Map<String, dynamic> body,
-  ) async {
-    final token = await getToken();
+  // Mengubah respons HTTP menjadi Map JSON
+  static Map<String, dynamic> _decodeResponse(
+    http.Response response,
+  ) {
+    try {
+      final decoded = jsonDecode(response.body);
 
-    if (token == null) {
-      throw Exception('Token tidak ditemukan. Silakan login kembali.');
-    }
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
 
-    final response = await http.put(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode(body),
-    );
-
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
-
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return responseData;
-    } else {
+      throw Exception('Format respons server tidak valid');
+    } on FormatException {
       throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
-      );
-    }
-  }
-
-  // Menghapus data dengan autentikasi
-  static Future<Map<String, dynamic>> delete(
-    String endpoint,
-  ) async {
-    final token = await getToken();
-
-    if (token == null) {
-      throw Exception('Token tidak ditemukan. Silakan login kembali.');
-    }
-
-    final response = await http.delete(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-    );
-
-    final responseData =
-        jsonDecode(response.body) as Map<String, dynamic>;
-
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return responseData;
-    } else {
-      throw Exception(
-        responseData['message'] ?? 'Terjadi kesalahan',
+        'Server mengembalikan respons yang tidak valid '
+        '(HTTP ${response.statusCode})',
       );
     }
   }
