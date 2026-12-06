@@ -317,7 +317,6 @@ class _CraftsmanHomeState extends State<CraftsmanHome> {
               child: Container(
                 width: 55,
                 height: 60,
-                color: AppColors.accent,
                 child: imageUrl != null && imageUrl.isNotEmpty
                     ? Image.network(
                         imageUrl,
