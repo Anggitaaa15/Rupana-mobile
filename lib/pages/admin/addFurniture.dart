@@ -1,3 +1,4 @@
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
   String? selectedMaterial;
   String? selectedFinishing;
 
+  // Pilihan material furniture.
   final List<String> materialOptions = [
     'Solid Wood',
     'Plywood',
@@ -49,6 +51,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     'Leather',
   ];
 
+  // Pilihan finishing furniture.
   final List<String> finishingOptions = [
     'Natural Wood',
     'Duco',
@@ -57,6 +60,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     'Veneer',
     'Powder Coating',
     'Glossy',
+    'Matte',
   ];
 
   bool isLoading = false;
@@ -83,11 +87,60 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
       colorController.text = product['color']?.toString() ?? '';
 
       selectedCategory = product['categoryId']?.toString();
-      selectedMaterial = product['defaultMaterial']?.toString();
-      selectedFinishing = product['finishing']?.toString();
-    }
+
+      selectedMaterial = materialOptions.contains(
+        product['defaultMaterial']?.toString(),
+      )
+          ? product['defaultMaterial'].toString()
+          : null;
+
+      selectedFinishing = finishingOptions.contains(
+        product['finishing']?.toString(),
+      )
+          ? product['finishing'].toString()
+          : null;
+          }
 
     fetchCategories();
+  }
+
+  // MENYESUAIKAN NILAI PRODUK DENGAN PILIHAN DROPDOWN.
+  String? normalizeDropdownValue(
+    dynamic value,
+    List<String> options,
+  ) {
+    final productValue = value?.toString().trim();
+
+    if (productValue == null || productValue.isEmpty) {
+      return null;
+    }
+
+    for (final option in options) {
+      if (option.toLowerCase() == productValue.toLowerCase()) {
+        return option;
+      }
+    }
+
+    // Jika nilai lama tidak tersedia, tambahkan agar tetap bisa ditampilkan.
+    options.add(productValue);
+
+    return productValue;
+  }
+
+  // MENGHINDARI ITEM DROPDOWN DUPLIKAT.
+  List<String> getUniqueOptions(List<String> options) {
+    final uniqueOptions = <String>[];
+    final existingValues = <String>{};
+
+    for (final option in options) {
+      final normalized = option.trim().toLowerCase();
+
+      if (normalized.isNotEmpty && existingValues.add(normalized)) {
+        uniqueOptions.add(option);
+      }
+    }
+
+    return uniqueOptions;
   }
 
   @override
@@ -227,12 +280,19 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
     required List<String> items,
     required Function(String?) onChanged,
   }) {
+    final uniqueItems = getUniqueOptions(items);
+
+    final validValue = value != null &&
+            uniqueItems.where((item) => item == value).length == 1
+        ? value
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         buildLabel(label),
         DropdownButtonFormField<String>(
-          value: value,
+          value: validValue,
           isExpanded: true,
           icon: const Icon(
             Icons.keyboard_arrow_down,
@@ -243,7 +303,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
           style: AppTextStyles.body.copyWith(
             fontSize: 12,
           ),
-          items: items.map((item) {
+          items: uniqueItems.map((item) {
             return DropdownMenuItem<String>(
               value: item,
               child: Text(item),
@@ -264,12 +324,31 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
       'Rak & Backdrop': 'Shelves & Backdrops',
     };
 
+    final uniqueCategories = <dynamic>[];
+    final existingIds = <String>{};
+
+    for (final category in categories) {
+      final id = category['id'].toString();
+
+      if (existingIds.add(id)) {
+        uniqueCategories.add(category);
+      }
+    }
+
+    final categoryIds = uniqueCategories
+        .map((category) => category['id'].toString())
+        .toList();
+
+    final validCategory = categoryIds.contains(selectedCategory)
+        ? selectedCategory
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         buildLabel('Category'),
         DropdownButtonFormField<String>(
-          value: selectedCategory,
+          value: validCategory,
           isExpanded: true,
           icon: const Icon(
             Icons.keyboard_arrow_down,
@@ -280,7 +359,7 @@ class _AddFurniturePageState extends State<AddFurniturePage> {
           style: AppTextStyles.body.copyWith(
             fontSize: 12,
           ),
-          items: categories.map<DropdownMenuItem<String>>((category) {
+          items: uniqueCategories.map<DropdownMenuItem<String>>((category) {
             final categoryName = category['name'].toString();
 
             return DropdownMenuItem<String>(
