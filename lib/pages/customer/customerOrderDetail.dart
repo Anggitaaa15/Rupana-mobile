@@ -495,6 +495,58 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           ],
         ),
       ),
+      bottomNavigationBar: !isLoading &&
+              errorMessage == null &&
+              order != null &&
+              (order!['status'] == 'WAITING_PAYMENT' ||
+                  order!['status'] == 'DP_PAID')
+          ? SafeArea(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, -3),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: isPaying ? null : showPaymentOptions,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(50),
+                      ),
+                    ),
+                    child: isPaying
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.white,
+                            ),
+                          )
+                        : Text(
+                            order!['status'] == 'DP_PAID'
+                                ? 'Pay Remaining'
+                                : 'Make Payment',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            )
+          : null,
     );
   }
 
@@ -579,7 +631,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                   foregroundColor: AppColors.white,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 child: isConfirming
@@ -682,6 +734,8 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           const SizedBox(height: 16),
 
           // PAYMENT DETAILS
+          
+          // PAYMENT DETAILS
           DetailSection(
             title: 'Payment Details',
             child: Column(
@@ -704,43 +758,6 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                   title: 'Payment Status',
                   value: latestPayment?['status'] ?? '-',
                 ),
-
-                // TOMBOL PEMBAYARAN
-                if (status == 'WAITING_PAYMENT' ||
-                    status == 'DP_PAID') ...[
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: isPaying ? null : showPaymentOptions,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: isPaying
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.white,
-                              ),
-                            )
-                          : Text(
-                              status == 'DP_PAID'
-                                  ? 'Pay Remaining'
-                                  : 'Make Payment',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
