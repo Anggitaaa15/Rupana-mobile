@@ -111,7 +111,6 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     return null;
   }
 
-  
   Future<void> pickImage() async {
     try {
       final XFile? image = await imagePicker.pickImage(
@@ -223,6 +222,22 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
     }
   }
 
+  // Section title menggunakan Playfair Display warna hitam.
+  TextStyle get sectionTitleStyle => AppTextStyles.subHeading.copyWith(
+        color: AppColors.black,
+        fontSize: 17,
+      );
+
+  // Informasi utama menggunakan DM Sans warna hitam.
+  TextStyle get mainTextStyle => AppTextStyles.body.copyWith(
+        color: AppColors.black,
+      );
+
+  // Label dan informasi pendukung menggunakan DM Sans abu-abu.
+  TextStyle get secondaryTextStyle => AppTextStyles.body.copyWith(
+        color: Colors.grey.shade600,
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -234,15 +249,16 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
           onPressed: () => Navigator.pop(context),
           icon: const Icon(
             Icons.arrow_back_ios_new,
-            color: AppColors.primary,
+            color: AppColors.black,
             size: 19,
           ),
         ),
         title: Text(
           'Order Detail',
-          style: AppTextStyles.subHeading.copyWith(
-            color: AppColors.primary,
-            fontSize: 19,
+          style: AppTextStyles.body.copyWith(
+            color: AppColors.black,
+            fontWeight: FontWeight.w600,
+            fontSize: 17,
           ),
         ),
         centerTitle: true,
@@ -299,9 +315,10 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
       children: [
         Text(
           'ORDER #${order!['id'] ?? widget.orderId}',
-          style: AppTextStyles.subHeading.copyWith(
-            color: AppColors.primary,
-            fontSize: 16,
+          style: AppTextStyles.body.copyWith(
+            color: AppColors.black,
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
           ),
         ),
         Container(
@@ -315,8 +332,8 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
           ),
           child: Text(
             currentStatus.replaceAll('_', ' '),
-            style: const TextStyle(
-              color: Color(0xFFAD702A),
+            style: AppTextStyles.body.copyWith(
+              color: const Color(0xFFAD702A),
               fontSize: 10,
               fontWeight: FontWeight.bold,
             ),
@@ -346,9 +363,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
         children: [
           Text(
             'Furniture Details',
-            style: AppTextStyles.subHeading.copyWith(
-              fontSize: 17,
-            ),
+            style: sectionTitleStyle,
           ),
           const SizedBox(height: 15),
           Row(
@@ -384,17 +399,17 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                         Expanded(
                           child: Text(
                             furnitureName,
-                            style: AppTextStyles.subHeading.copyWith(
+                            style: mainTextStyle.copyWith(
                               fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           'x$quantity',
-                          style: AppTextStyles.body.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
+                          style: mainTextStyle.copyWith(
+                            fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
                         ),
@@ -405,8 +420,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                       detail['categoryName'] ??
                           order!['categoryName'] ??
                           '-',
-                      style: AppTextStyles.body.copyWith(
-                        color: Colors.grey.shade600,
+                      style: secondaryTextStyle.copyWith(
                         fontSize: 12,
                       ),
                     ),
@@ -436,16 +450,13 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
         children: [
           Text(
             'Order Progress',
-            style: AppTextStyles.subHeading.copyWith(
-              fontSize: 17,
-            ),
+            style: sectionTitleStyle,
           ),
           const SizedBox(height: 18),
           if (progress.isEmpty)
             Text(
               'No progress history available.',
-              style: AppTextStyles.body.copyWith(
-                color: Colors.grey.shade600,
+              style: secondaryTextStyle.copyWith(
                 fontSize: 12,
               ),
             )
@@ -500,6 +511,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                   Text(
                     status.toString().replaceAll('_', ' '),
                     style: AppTextStyles.subHeading.copyWith(
+                      color: AppColors.black,
                       fontSize: 13,
                     ),
                   ),
@@ -507,18 +519,16 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                     const SizedBox(height: 5),
                     Text(
                       description,
-                      style: AppTextStyles.body.copyWith(
+                      style: mainTextStyle.copyWith(
                         fontSize: 12,
-                        color: Colors.grey.shade700,
                       ),
                     ),
                   ],
                   const SizedBox(height: 5),
                   Text(
                     createdAt,
-                    style: AppTextStyles.body.copyWith(
+                    style: secondaryTextStyle.copyWith(
                       fontSize: 10,
-                      color: Colors.grey.shade500,
                     ),
                   ),
                   if (item['imageUrl'] != null &&
@@ -558,24 +568,21 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
         children: [
           Text(
             'Update Progress',
-            style: AppTextStyles.subHeading.copyWith(
-              fontSize: 17,
-            ),
+            style: sectionTitleStyle,
           ),
           const SizedBox(height: 6),
           Text(
             isReadyToShip
                 ? 'Upload a photo of the finished furniture.'
                 : 'Add notes about the furniture production progress.',
-            style: AppTextStyles.body.copyWith(
-              color: Colors.grey.shade600,
+            style: secondaryTextStyle.copyWith(
               fontSize: 12,
             ),
           ),
           const SizedBox(height: 18),
           Text(
             'Progress Status',
-            style: AppTextStyles.body.copyWith(
+            style: mainTextStyle.copyWith(
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
@@ -601,9 +608,8 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                 const SizedBox(width: 9),
                 Text(
                   status.replaceAll('_', ' '),
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
+                  style: mainTextStyle.copyWith(
+                    fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
                 ),
@@ -613,7 +619,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
           const SizedBox(height: 17),
           Text(
             isReadyToShip ? 'Completion Notes' : 'Progress Notes',
-            style: AppTextStyles.body.copyWith(
+            style: mainTextStyle.copyWith(
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
@@ -623,12 +629,14 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
             controller: notesController,
             maxLines: 4,
             minLines: 3,
+            style: mainTextStyle.copyWith(
+              fontSize: 13,
+            ),
             decoration: InputDecoration(
               hintText: isReadyToShip
                   ? 'Enter completion notes (optional)...'
                   : 'Describe the current production progress...',
-              hintStyle: TextStyle(
-                color: Colors.grey.shade400,
+              hintStyle: AppTextStyles.hint.copyWith(
                 fontSize: 12,
               ),
               filled: true,
@@ -658,7 +666,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
             const SizedBox(height: 17),
             Text(
               'Finished Furniture Photo',
-              style: AppTextStyles.body.copyWith(
+              style: mainTextStyle.copyWith(
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
@@ -687,8 +695,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                           const SizedBox(height: 8),
                           Text(
                             'Choose Furniture Photo',
-                            style: AppTextStyles.body.copyWith(
-                              color: AppColors.primary,
+                            style: mainTextStyle.copyWith(
                               fontWeight: FontWeight.w600,
                               fontSize: 12,
                             ),
@@ -696,8 +703,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                           const SizedBox(height: 4),
                           Text(
                             'Select an image from your gallery',
-                            style: AppTextStyles.body.copyWith(
-                              color: Colors.grey.shade500,
+                            style: secondaryTextStyle.copyWith(
                               fontSize: 10,
                             ),
                           ),
@@ -745,7 +751,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                                   selectedImage!.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.body.copyWith(
+                                  style: mainTextStyle.copyWith(
                                     fontSize: 11,
                                   ),
                                 ),
@@ -818,9 +824,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
         children: [
           Text(
             'Order Information',
-            style: AppTextStyles.subHeading.copyWith(
-              fontSize: 17,
-            ),
+            style: sectionTitleStyle,
           ),
           const SizedBox(height: 15),
           _buildInformationRow(
@@ -856,8 +860,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
         children: [
           Text(
             label,
-            style: AppTextStyles.body.copyWith(
-              color: Colors.grey.shade600,
+            style: secondaryTextStyle.copyWith(
               fontSize: 12,
             ),
           ),
@@ -866,7 +869,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: AppTextStyles.body.copyWith(
+              style: mainTextStyle.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -891,7 +894,7 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.body.copyWith(
+            style: mainTextStyle.copyWith(
               fontSize: 12,
             ),
           ),
@@ -916,15 +919,16 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
             Text(
               message ?? errorMessage ?? 'Failed to load order detail.',
               textAlign: TextAlign.center,
-              style: AppTextStyles.body,
+              style: mainTextStyle,
             ),
             const SizedBox(height: 12),
             TextButton(
               onPressed: fetchOrderDetail,
-              child: const Text(
+              child: Text(
                 'Try Again',
-                style: TextStyle(
+                style: AppTextStyles.body.copyWith(
                   color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
