@@ -379,7 +379,6 @@ class _CraftsmanOrderDetailState extends State<CraftsmanOrderDetail> {
                 child: Container(
                   width: 100,
                   height: 105,
-                  color: AppColors.accent,
                   child: imageUrl != null
                       ? Image.network(
                           imageUrl,
