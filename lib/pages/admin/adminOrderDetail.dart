@@ -48,7 +48,10 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     }
   }
 
+  // Memuat detail pesanan dari API.
   Future<void> loadOrderDetail() async {
+    if (!mounted) return;
+
     setState(() {
       isLoading = true;
       errorMessage = null;
@@ -58,6 +61,8 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
       final response = await ApiService.get('/orders/$orderId');
 
       final data = response['data'];
+
+      if (!mounted) return;
 
       setState(() {
         order = Map<String, dynamic>.from(data['orders']);
@@ -77,6 +82,8 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
+
       setState(() {
         errorMessage = e.toString().replaceFirst('Exception: ', '');
         isLoading = false;
@@ -84,6 +91,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     }
   }
 
+  // Mengubah nilai kosong menjadi teks pengganti.
   String value(dynamic data, {String fallback = '-'}) {
     if (data == null || data.toString().isEmpty) {
       return fallback;
@@ -92,6 +100,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     return data.toString();
   }
 
+  // Mengubah format tanggal.
   String formatDate(dynamic data) {
     if (data == null) return '-';
 
@@ -106,6 +115,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     }
   }
 
+  // Mengubah format harga.
   String formatPrice(dynamic data) {
     if (data == null) return 'Not determined';
 
@@ -118,6 +128,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     return 'Rp ${number.toStringAsFixed(0)}';
   }
 
+  // Mengubah status pesanan menjadi teks.
   String formatStatus(String? status) {
     switch (status) {
       case 'PENDING_REVIEW':
@@ -141,6 +152,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     }
   }
 
+  // Menentukan warna berdasarkan status pesanan.
   Color statusColor(String? status) {
     switch (status) {
       case 'PENDING_REVIEW':
@@ -156,97 +168,14 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     }
   }
 
+  // Menampilkan dialog persetujuan pesanan.
   Future<void> showApproveDialog() async {
-    final priceController = TextEditingController();
-    final daysController = TextEditingController();
-    final notesController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.white,
-          title: Text('Approve Order', style: AppTextStyles.subHeading),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _dialogField(
-                    controller: priceController,
-                    label: 'Agreed Price',
-                    hint: 'Enter agreed price',
-                    keyboardType: TextInputType.number,
-                    validator: (text) {
-                      final price = int.tryParse(text ?? '');
-
-                      if (price == null || price <= 0) {
-                        return 'Masukkan harga yang valid';
-                      }
-
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  _dialogField(
-                    controller: daysController,
-                    label: 'Estimated Days',
-                    hint: 'Enter estimated days',
-                    keyboardType: TextInputType.number,
-                    validator: (text) {
-                      final days = int.tryParse(text ?? '');
-
-                      if (days == null || days <= 0) {
-                        return 'Masukkan estimasi hari';
-                      }
-
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  _dialogField(
-                    controller: notesController,
-                    label: 'Admin Notes (Optional)',
-                    hint: 'Enter notes',
-                    maxLines: 3,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
-              ),
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-
-                Navigator.pop(dialogContext, {
-                  'agreedPrice': int.parse(priceController.text),
-                  'estimatedDays': int.parse(daysController.text),
-                  'adminNotes': notesController.text.trim(),
-                });
-              },
-              child: const Text('Approve'),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) => const _ApproveOrderDialog(),
     );
 
-    priceController.dispose();
-    daysController.dispose();
-    notesController.dispose();
-
-    if (result == null) return;
+    if (!mounted || result == null) return;
 
     await updateOrder({
       'status': 'WAITING_PAYMENT',
@@ -254,78 +183,25 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     });
   }
 
+  // Menampilkan dialog penolakan pesanan.
   Future<void> showRejectDialog() async {
-    final notesController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
     final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.white,
-          title: Text('Reject Order', style: AppTextStyles.subHeading),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _dialogField(
-                    controller: notesController,
-                    label: 'Rejection Reason',
-                    hint: 'Enter rejection reason',
-                    maxLines: 3,
-                    validator: (text) {
-                      if (text == null || text.trim().isEmpty) {
-                        return 'Alasan penolakan wajib diisi';
-                      }
-
-                      return null;
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: AppColors.white,
-              ),
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-
-                Navigator.pop(
-                  dialogContext,
-                  notesController.text.trim(),
-                );
-              },
-              child: const Text('Reject'),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) => const _RejectOrderDialog(),
     );
 
-    if (reason == null) {
-      notesController.dispose();
-      return;
-    }
+    if (!mounted || reason == null) return;
 
     await updateOrder({
       'status': 'REJECTED',
       'adminNotes': reason,
     });
-
-    notesController.dispose();
   }
 
+  // Memperbarui status pesanan melalui API.
   Future<void> updateOrder(Map<String, dynamic> body) async {
+    if (!mounted) return;
+
     setState(() {
       isSubmitting = true;
     });
@@ -361,36 +237,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     }
   }
 
-  Widget _dialogField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    TextInputType? keyboardType,
-    int maxLines = 1,
-    String? Function(String?)? validator,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTextStyles.body),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText: hint,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
+  // Membuat judul setiap bagian informasi.
   Widget _sectionTitle(String title, {IconData? icon}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -409,6 +256,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Membuat card informasi.
   Widget _infoCard({required Widget child}) {
     return Container(
       width: double.infinity,
@@ -422,6 +270,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Membuat baris informasi.
   Widget _infoRow(String label, dynamic data) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -451,6 +300,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Menampilkan informasi customer.
   Widget _buildCustomerInformation() {
     final customerName = customer?['username'];
     final profileImage = customer?['profileImage'];
@@ -590,6 +440,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Menampilkan detail furniture.
   Widget _buildFurnitureCard(Map<String, dynamic> detail) {
     final imageUrl =
         detail['productImageUrl'] ?? detail['referenceImageUrl'];
@@ -680,11 +531,13 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Menambahkan satuan pada ukuran furniture.
   String _withUnit(dynamic data, String unit) {
     if (data == null || data.toString().isEmpty) return '-';
     return '$data $unit';
   }
 
+  // Menampilkan gambar pengganti.
   Widget _imagePlaceholder() {
     return Container(
       width: 88,
@@ -698,6 +551,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Menampilkan informasi pembayaran.
   Widget _buildPaymentInformation() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -735,6 +589,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Menampilkan seluruh isi detail pesanan.
   Widget _buildContent() {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 25),
@@ -764,6 +619,7 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
     );
   }
 
+  // Menampilkan tombol approve dan reject.
   Widget _buildBottomActions() {
     if (order?['status'] != 'PENDING_REVIEW') {
       return const SizedBox.shrink();
@@ -887,6 +743,212 @@ class _AdminOrderDetailState extends State<AdminOrderDetail> {
                   : _buildContent(),
       bottomNavigationBar:
           order == null ? null : _buildBottomActions(),
+    );
+  }
+}
+
+// Dialog untuk menyetujui pesanan.
+class _ApproveOrderDialog extends StatefulWidget {
+  const _ApproveOrderDialog();
+
+  @override
+  State<_ApproveOrderDialog> createState() => _ApproveOrderDialogState();
+}
+
+class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
+  final priceController = TextEditingController();
+  final daysController = TextEditingController();
+  final notesController = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    priceController.dispose();
+    daysController.dispose();
+    notesController.dispose();
+    super.dispose();
+  }
+
+  // Membuat field input dialog.
+  Widget dialogField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    TextInputType? keyboardType,
+    int maxLines = 1,
+    String? Function(String?)? validator,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTextStyles.body),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          validator: validator,
+          decoration: InputDecoration(
+            hintText: hint,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.white,
+      title: Text('Approve Order', style: AppTextStyles.subHeading),
+      content: Form(
+        key: formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              dialogField(
+                controller: priceController,
+                label: 'Agreed Price',
+                hint: 'Enter agreed price',
+                keyboardType: TextInputType.number,
+                validator: (text) {
+                  final price = int.tryParse(text ?? '');
+
+                  if (price == null || price <= 0) {
+                    return 'Masukkan harga yang valid';
+                  }
+
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              dialogField(
+                controller: daysController,
+                label: 'Estimated Days',
+                hint: 'Enter estimated days',
+                keyboardType: TextInputType.number,
+                validator: (text) {
+                  final days = int.tryParse(text ?? '');
+
+                  if (days == null || days <= 0) {
+                    return 'Masukkan estimasi hari';
+                  }
+
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              dialogField(
+                controller: notesController,
+                label: 'Admin Notes (Optional)',
+                hint: 'Enter notes',
+                maxLines: 3,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.white,
+          ),
+          onPressed: () {
+            if (!formKey.currentState!.validate()) return;
+
+            Navigator.pop(context, {
+              'agreedPrice': int.parse(priceController.text),
+              'estimatedDays': int.parse(daysController.text),
+              'adminNotes': notesController.text.trim(),
+            });
+          },
+          child: const Text('Approve'),
+        ),
+      ],
+    );
+  }
+}
+
+// Dialog untuk menolak pesanan.
+class _RejectOrderDialog extends StatefulWidget {
+  const _RejectOrderDialog();
+
+  @override
+  State<_RejectOrderDialog> createState() => _RejectOrderDialogState();
+}
+
+class _RejectOrderDialogState extends State<_RejectOrderDialog> {
+  final notesController = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    notesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.white,
+      title: Text('Reject Order', style: AppTextStyles.subHeading),
+      content: Form(
+        key: formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Rejection Reason', style: AppTextStyles.body),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: notesController,
+                maxLines: 3,
+                validator: (text) {
+                  if (text == null || text.trim().isEmpty) {
+                    return 'Alasan penolakan wajib diisi';
+                  }
+
+                  return null;
+                },
+                decoration: InputDecoration(
+                  hintText: 'Enter rejection reason',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+            foregroundColor: AppColors.white,
+          ),
+          onPressed: () {
+            if (!formKey.currentState!.validate()) return;
+
+            Navigator.pop(context, notesController.text.trim());
+          },
+          child: const Text('Reject'),
+        ),
+      ],
     );
   }
 }
