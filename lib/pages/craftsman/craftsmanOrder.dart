@@ -171,7 +171,7 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
     return Container(
       padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
-        color: AppColors.accent,
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -199,7 +199,7 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                   style: AppTextStyles.body.copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.black,
+                    color: AppColors.white,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -207,7 +207,7 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                   'Orders currently being handled',
                   style: AppTextStyles.body.copyWith(
                     fontSize: 11,
-                    color: Colors.grey.shade700,
+                    color: Colors.white,
                   ),
                 ),
               ],
@@ -216,7 +216,7 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
           Text(
             isLoading ? '-' : '${orders.length}',
             style: AppTextStyles.body.copyWith(
-              color: AppColors.black,
+              color: AppColors.white,
               fontSize: 27,
               fontWeight: FontWeight.bold,
             ),
@@ -312,7 +312,6 @@ class _CraftsmanOrderState extends State<CraftsmanOrder> {
                     child: Container(
                       width: 68,
                       height: 72,
-                      color: AppColors.accent,
                       child: imageUrl != null && imageUrl.isNotEmpty
                           ? Image.network(
                               imageUrl,
