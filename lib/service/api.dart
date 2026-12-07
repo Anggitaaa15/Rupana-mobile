@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiService {
   // Alamat backend Rupana
   static const String baseUrl =
-      'https://97wxmzld-5000.asse.devtunnels.ms/api/v1';
+      'https://skittle-hazy-freestyle.ngrok-free.dev/api/v1';
 
   // Key untuk menyimpan token
   static const String tokenKey = 'token';

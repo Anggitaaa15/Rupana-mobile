@@ -53,6 +53,7 @@ class _RegisterState extends State<Register> {
     });
 
     try {
+      // Register akun baru
       final response = await ApiService.register(
         username,
         email,
@@ -62,14 +63,22 @@ class _RegisterState extends State<Register> {
 
       if (!mounted) return;
 
+      // Login otomatis menggunakan akun yang baru didaftarkan
+      await ApiService.login(email, password);
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(response['message']),
+          content: Text(response['message'] ?? 'Registrasi berhasil'),
         ),
       );
 
-      Navigator.pushReplacementNamed(context, '/login');
-
+      // Langsung masuk ke Home Customer
+      Navigator.pushReplacementNamed(
+        context,
+        '/customer-home',
+      );
     } catch (error) {
       if (!mounted) return;
 
@@ -126,9 +135,7 @@ class _RegisterState extends State<Register> {
                         fit: BoxFit.contain,
                       ),
                     ),
-
                     const SizedBox(height: 24),
-
                     Text(
                       'Create Your Account',
                       style: AppTextStyles.heading.copyWith(
@@ -136,9 +143,7 @@ class _RegisterState extends State<Register> {
                         fontSize: 24,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     Text(
                       'Sign up and design your dream furniture.',
                       style: AppTextStyles.body.copyWith(
@@ -186,9 +191,7 @@ class _RegisterState extends State<Register> {
                             fontSize: 13,
                           ),
                         ),
-
                         const SizedBox(height: 6),
-
                         CustomTextField(
                           hintText: 'Enter your username',
                           controller: usernameController,
@@ -203,9 +206,7 @@ class _RegisterState extends State<Register> {
                             fontSize: 13,
                           ),
                         ),
-
                         const SizedBox(height: 6),
-
                         CustomTextField(
                           hintText: 'Enter your email',
                           controller: emailController,
@@ -220,9 +221,7 @@ class _RegisterState extends State<Register> {
                             fontSize: 13,
                           ),
                         ),
-
                         const SizedBox(height: 6),
-
                         CustomTextField(
                           hintText: 'Create your password',
                           controller: passwordController,
@@ -238,9 +237,7 @@ class _RegisterState extends State<Register> {
                             fontSize: 13,
                           ),
                         ),
-
                         const SizedBox(height: 6),
-
                         CustomTextField(
                           hintText: 'Confirm your password',
                           controller: confirmPasswordController,
@@ -285,7 +282,6 @@ class _RegisterState extends State<Register> {
                                 fontSize: 12,
                               ),
                             ),
-
                             GestureDetector(
                               onTap: () {
                                 Navigator.pushNamed(
