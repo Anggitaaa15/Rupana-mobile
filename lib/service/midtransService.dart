@@ -10,6 +10,7 @@ class MidtransService {
       config: MidtransConfig(
         clientKey: 'Mid-client-3k9tCbureR5DP2tv',
         merchantBaseUrl: 'https://app.sandbox.midtrans.com',
+        enableLog: true,
       ),
     );
   }
@@ -19,7 +20,7 @@ class MidtransService {
       await initialize();
     }
 
-    _sdk!.startPaymentUiFlow(
+    await _sdk!.startPaymentUiFlow(
       token: snapToken,
     );
   }
