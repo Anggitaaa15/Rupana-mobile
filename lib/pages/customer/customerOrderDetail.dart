@@ -13,7 +13,8 @@ class CustomerOrderDetail extends StatefulWidget {
   const CustomerOrderDetail({super.key});
 
   @override
-  State<CustomerOrderDetail> createState() => _CustomerOrderDetailState();
+  State<CustomerOrderDetail> createState() =>
+      _CustomerOrderDetailState();
 }
 
 class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
@@ -25,12 +26,12 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
   Map<String, dynamic>? order;
   Map<String, dynamic>? detail;
 
+  List<Map<String, dynamic>> progressList = [];
+  List<Map<String, dynamic>> payments = [];
+
   Map<String, dynamic>? get latestPayment {
     return payments.isNotEmpty ? payments.first : null;
   }
-
-  List<Map<String, dynamic>> progressList = [];
-  List<Map<String, dynamic>> payments = [];
 
   @override
   void didChangeDependencies() {
@@ -50,6 +51,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     }
   }
 
+  // LOAD ORDER DETAIL
   Future<void> loadOrderDetail(int orderId) async {
     try {
       final response = await ApiService.get('/orders/$orderId');
@@ -65,6 +67,8 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
       final data = response['data'];
 
       setState(() {
+        errorMessage = null;
+
         order = Map<String, dynamic>.from(data['orders']);
 
         final details = data['details'] as List;
@@ -92,6 +96,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     }
   }
 
+  // CONFIRM ORDER RECEIVED
   Future<void> confirmOrderReceived() async {
     final orderId = int.tryParse(order!['id'].toString());
 
@@ -135,7 +140,52 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     }
   }
 
-  // Membuat transaksi pembayaran dan membuka halaman pembayaran Midtrans
+  // SINKRONISASI STATUS PEMBAYARAN
+  Future<bool> syncPaymentStatus(
+    int orderId,
+    String paymentType,
+  ) async {
+    final expectedStatus = paymentType == 'DP'
+        ? ['DP_PAID', 'PAID']
+        : ['PAID'];
+
+    for (int attempt = 0; attempt < 5; attempt++) {
+      try {
+        // Meminta backend mengecek status pembayaran Midtrans
+        await ApiService.post(
+          '/payment/$orderId/sync',
+          {},
+        );
+      } catch (e) {
+        debugPrint('Payment Sync Error: $e');
+      }
+
+      if (!mounted) return false;
+
+      // Mengambil ulang data order, progress, dan payment
+      await loadOrderDetail(orderId);
+
+      if (!mounted) return false;
+
+      final currentStatus = order?['status']?.toString();
+
+      // Pembayaran sudah berhasil dikonfirmasi
+      if (expectedStatus.contains(currentStatus)) {
+        return true;
+      }
+
+      // Menunggu sebelum mencoba sinkronisasi berikutnya
+      if (attempt < 4) {
+        await Future.delayed(
+          const Duration(seconds: 2),
+        );
+      }
+    }
+
+    return false;
+  }
+
+  // CREATE PAYMENT
   Future<void> createPayment(String paymentType) async {
     final orderId = int.tryParse(order!['id'].toString());
 
@@ -146,6 +196,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     });
 
     try {
+      // Membuat transaksi pembayaran di backend
       final response = await ApiService.post(
         '/payment/$orderId',
         {
@@ -160,11 +211,29 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
         throw Exception('Snap token tidak ditemukan');
       }
 
+      // Membuka halaman pembayaran Midtrans
       await MidtransService.startPayment(snapToken);
 
       if (!mounted) return;
 
-      await loadOrderDetail(orderId);
+      // Sinkronisasi dan refresh status setelah kembali dari Midtrans
+      final isPaymentConfirmed = await syncPaymentStatus(
+        orderId,
+        paymentType,
+      );
+
+      if (!mounted) return;
+
+      if (!isPaymentConfirmed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Pembayaran belum terkonfirmasi. '
+              'Silakan periksa kembali beberapa saat lagi.',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
 
@@ -182,10 +251,11 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     }
   }
 
-  // Menampilkan pilihan jenis pembayaran
+  // SHOW PAYMENT OPTIONS
   Future<void> showPaymentOptions() async {
     final status = order!['status']?.toString();
 
+    // Jika DP sudah dibayar, langsung membayar sisa tagihan
     if (status == 'DP_PAID') {
       await createPayment('REMAINING');
       return;
@@ -213,27 +283,41 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
       ),
     );
 
-    if (paymentType != null) {
+    if (paymentType != null && mounted) {
       await createPayment(paymentType);
     }
   }
 
+  // FORMAT DATE
   String formatDate(String? value) {
     if (value == null) return '-';
 
     final date = DateTime.tryParse(value);
+
     if (date == null) return '-';
 
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
+  // FORMAT PRICE
   String formatPrice(dynamic value) {
     final price = int.tryParse(value?.toString() ?? '') ?? 0;
+
     final formatted = price.toString().replaceAllMapped(
       RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
       (match) => '${match[1]}.',
@@ -242,24 +326,33 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     return 'Rp$formatted';
   }
 
+  // STATUS DESCRIPTION
   String getStatusDescription(String status) {
     switch (status) {
       case 'PENDING_REVIEW':
         return 'Your order is waiting for admin review.';
+
       case 'REJECTED':
         return 'Your order has been rejected.';
+
       case 'WAITING_PAYMENT':
         return 'Your order has been approved and is waiting for payment.';
+
       case 'DP_PAID':
         return 'Your down payment has been confirmed.';
+
       case 'PAID':
         return 'Your payment has been confirmed.';
+
       case 'IN_PRODUCTION':
         return 'Your furniture is currently being crafted.';
+
       case 'READY_TO_SHIP':
         return 'Your furniture is ready for delivery or pickup.';
+
       case 'COMPLETED':
         return 'Your order has been completed.';
+
       default:
         return 'Order status: $status';
     }
@@ -297,20 +390,25 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
       case 'PENDING_REVIEW':
         activeIndex = 1;
         break;
+
       case 'WAITING_PAYMENT':
         activeIndex = 2;
         break;
+
       case 'DP_PAID':
       case 'PAID':
       case 'IN_PRODUCTION':
         activeIndex = 3;
         break;
+
       case 'READY_TO_SHIP':
         activeIndex = 4;
         break;
+
       case 'COMPLETED':
         activeIndex = 6;
         break;
+
       default:
         activeIndex = 0;
     }
@@ -319,7 +417,8 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
       {
         'title': 'Order Received',
         'status': 'PENDING_REVIEW',
-        'description': 'Your order has been received and is under review.',
+        'description':
+            'Your order has been received and is under review.',
       },
       {
         'title': 'Order Approved',
@@ -338,17 +437,20 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
       {
         'title': 'In Production',
         'status': 'IN_PRODUCTION',
-        'description': 'Your furniture is currently being crafted.',
+        'description':
+            'Your furniture is currently being crafted.',
       },
       {
         'title': 'Ready for Delivery',
         'status': 'READY_TO_SHIP',
-        'description': 'Your furniture is ready to be delivered or picked up.',
+        'description':
+            'Your furniture is ready to be delivered or picked up.',
       },
       {
         'title': 'Order Completed',
         'status': 'COMPLETED',
-        'description': 'Your order has been successfully completed.',
+        'description':
+            'Your order has been successfully completed.',
       },
     ];
 
@@ -384,9 +486,11 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
         if (index == 3 && currentStatus == 'IN_PRODUCTION') {
           description = getStatusDescription(currentStatus);
-        } else if (index == 4 && currentStatus == 'READY_TO_SHIP') {
+        } else if (index == 4 &&
+            currentStatus == 'READY_TO_SHIP') {
           description = getStatusDescription(currentStatus);
-        } else if (index == 5 && currentStatus == 'COMPLETED') {
+        } else if (index == 5 &&
+            currentStatus == 'COMPLETED') {
           description = getStatusDescription(currentStatus);
         }
 
@@ -402,6 +506,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     );
   }
 
+  // GET MILESTONE PROGRESS
   Map<String, dynamic>? _getMilestoneProgress(String status) {
     if (status == 'PAYMENT' ||
         status == 'PENDING_REVIEW' ||
@@ -425,6 +530,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
       body: SafeArea(
         child: Column(
           children: [
+            // HEADER
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 15, 20, 15),
               child: Row(
@@ -465,6 +571,8 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                 ],
               ),
             ),
+
+            // CONTENT
             Expanded(
               child: isLoading
                   ? const Center(
@@ -495,6 +603,8 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
           ],
         ),
       ),
+
+      // BOTTOM PAYMENT BUTTON
       bottomNavigationBar: !isLoading &&
               errorMessage == null &&
               order != null &&
@@ -516,13 +626,17 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: isPaying ? null : showPaymentOptions,
+                    onPressed: isPaying
+                        ? null
+                        : showPaymentOptions,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 15,
+                      ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(50),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: isPaying
@@ -550,12 +664,13 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
     );
   }
 
+  // BUILD CONTENT
   Widget _buildContent() {
     final status = order!['status']?.toString() ?? '';
 
     final imageUrl =
         detail!['referenceImageUrl']?.toString() ??
-        detail!['productImageUrl']?.toString();
+            detail!['productImageUrl']?.toString();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 5, 20, 25),
@@ -620,16 +735,21 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
             child: _buildOrderProgress(),
           ),
 
+          // CONFIRM ORDER RECEIVED
           if (status == 'READY_TO_SHIP') ...[
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: isConfirming ? null : confirmOrderReceived,
+                onPressed: isConfirming
+                    ? null
+                    : confirmOrderReceived,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 15,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -666,7 +786,7 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
                 ),
                 DetailInfoRow(
                   title: 'Order Date',
-                  value: formatDate(order!['createdAt']),
+                  value: formatDate(order!['createdAt']?.toString()),
                 ),
                 DetailInfoRow(
                   title: 'Order Type',
@@ -733,8 +853,6 @@ class _CustomerOrderDetailState extends State<CustomerOrderDetail> {
 
           const SizedBox(height: 16),
 
-          // PAYMENT DETAILS
-          
           // PAYMENT DETAILS
           DetailSection(
             title: 'Payment Details',

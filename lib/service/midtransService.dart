@@ -1,3 +1,4 @@
+
 import 'package:midtrans_sdk/midtrans_sdk.dart';
 
 class MidtransService {
@@ -13,6 +14,8 @@ class MidtransService {
         enableLog: true,
       ),
     );
+
+    _sdk!.setTransactionFinishedCallback((result) {});
   }
 
   static Future<void> startPayment(String snapToken) async {
@@ -23,5 +26,9 @@ class MidtransService {
     await _sdk!.startPaymentUiFlow(
       token: snapToken,
     );
+  }
+
+  static void dispose() {
+    _sdk?.removeTransactionFinishedCallback();
   }
 }
